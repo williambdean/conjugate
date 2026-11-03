@@ -46,7 +46,6 @@ from scipy import stats
 from scipy.special import gammaln, i0
 
 from conjugate._beta_geometric import beta_geometric
-from conjugate._compound_gamma import compound_gamma
 from conjugate._typing import NUMERIC, Natural, PositiveReal, Probability, Real
 from conjugate.plot import (
     ContinuousPlotDistMixin,
@@ -799,7 +798,7 @@ class CompoundGamma(ContinuousPlotDistMixin, SliceMixin):
 
     @property
     def dist(self):
-        return compound_gamma(a=self.alpha, b=self.beta, q=self.lam)
+        return stats.betaprime(a=self.alpha, b=self.beta, scale=self.lam)
 
 
 @dataclass

@@ -40,12 +40,9 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from packaging import version
-from scipy import __version__ as scipy_version
 from scipy import stats
 from scipy.special import gammaln, i0
 
-from conjugate._beta_geometric import beta_geometric
 from conjugate._typing import NUMERIC, Natural, PositiveReal, Probability, Real
 from conjugate.plot import (
     ContinuousPlotDistMixin,
@@ -401,10 +398,6 @@ class BetaNegativeBinomial(DiscretePlotMixin, SliceMixin):
 
     @property
     def dist(self):
-        if version.parse(scipy_version).release < version.parse("1.12.0").release:
-            msg = "BetaNegativeBinomial.dist requires scipy >= 1.12.0"
-            raise NotImplementedError(msg)
-
         return stats.betanbinom(self.n, self.alpha, self.beta)
 
 
@@ -450,7 +443,8 @@ class BetaGeometric(DiscretePlotMixin, SliceMixin):
 
     @property
     def dist(self):
-        return beta_geometric(self.alpha, self.beta, one_start=self.one_start)
+        loc = 1 if self.one_start else 0
+        return stats.betanbinom(n=1, a=self.alpha, b=self.beta, loc=loc)
 
 
 @dataclass

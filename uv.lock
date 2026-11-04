@@ -260,7 +260,7 @@ requires-dist = [
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "packaging" },
-    { name = "scipy" },
+    { name = "scipy", specifier = ">=1.12" },
 ]
 
 [package.metadata.requires-dev]

@@ -340,10 +340,32 @@ def test_exponential_gamma() -> None:
     posterior = exponential_gamma(x_total=x_total, n=n, prior=prior)
 
     assert isinstance(posterior, Gamma)
+    assert posterior == Gamma(alpha=6, beta=16)
+    assert posterior == gamma_known_shape(x_total=x_total, n=n, alpha=1, prior=prior)
 
     posterior_predictive = exponential_gamma_predictive(distribution=posterior)
 
     assert isinstance(posterior_predictive, Lomax)
+    assert posterior_predictive == Lomax(alpha=posterior.alpha, lam=posterior.beta)
+
+
+def test_exponential_gamma_predictive_matches_marginal_integral() -> None:
+    from scipy.integrate import quad
+
+    alpha, beta = 4.0, 10.0
+    dist = Gamma(alpha=alpha, beta=beta)
+    predictive = exponential_gamma_predictive(distribution=dist)
+
+    assert predictive == Lomax(alpha=alpha, lam=beta)
+    assert np.isclose(predictive.dist.mean(), beta / (alpha - 1))
+
+    for x in (0.1, 1.0, 5.0):
+        marginal_pdf, _ = quad(
+            lambda lam, x_val=x: lam * np.exp(-lam * x_val) * dist.dist.pdf(lam),
+            0.0,
+            np.inf,
+        )
+        assert np.isclose(predictive.dist.pdf(x), marginal_pdf, rtol=1e-7)
 
 
 def test_normal_known_variance() -> None:

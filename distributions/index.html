@@ -1280,6 +1280,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#conjugate.distributions.Rayleigh" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rayleigh
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conjugate.distributions.ScaledInverseChiSquared" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2964,6 +2975,17 @@
     <span class="md-ellipsis">
       
         Poisson
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conjugate.distributions.Rayleigh" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rayleigh
       
     </span>
   </a>
@@ -11285,6 +11307,128 @@ It can be seen as a scaled inverse-chi-square distribution.</p>
 </span><span id="conjugate.distributions.Poisson--source--__span-0-347"><a id="conjugate.distributions.Poisson--source--__codelineno-0-347" name="conjugate.distributions.Poisson--source--__codelineno-0-347"></a>        <span class="k">return</span> <span class="n">Poisson</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lam</span> <span class="o">+</span> <span class="n">other</span><span class="o">.</span><span class="n">lam</span><span class="p">)</span>
 </span><span id="conjugate.distributions.Poisson--source--__span-0-348"><a id="conjugate.distributions.Poisson--source--__codelineno-0-348" name="conjugate.distributions.Poisson--source--__codelineno-0-348"></a>
 </span><span id="conjugate.distributions.Poisson--source--__span-0-349"><a id="conjugate.distributions.Poisson--source--__codelineno-0-349" name="conjugate.distributions.Poisson--source--__codelineno-0-349"></a>    <span class="fm">__radd__</span> <span class="o">=</span> <span class="fm">__add__</span>
+</span></code></pre></div></td></tr></table></div>
+              </details>
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="conjugate.distributions.Rayleigh" class="doc doc-heading">
+            <code>Rayleigh</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="ContinuousPlotDistMixin (conjugate.plot.ContinuousPlotDistMixin)" href="../mixins/#conjugate.plot.ContinuousPlotDistMixin">ContinuousPlotDistMixin</a></code>, <code><a class="autorefs autorefs-internal" title="SliceMixin (conjugate.slice.SliceMixin)" href="../mixins/#conjugate.slice.SliceMixin">SliceMixin</a></code></p>
+
+
+
+        <p>Rayleigh distribution.</p>
+<p><a href=https://en.wikipedia.org/wiki/Rayleigh_distribution>Rayleigh Distribution</a>
+<a href=https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.rayleigh.html>Scipy Docmentation</a></p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>sigma</code>
+            </td>
+            <td>
+                  <code><span title="conjugate._typing.PositiveReal">PositiveReal</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>scale parameter</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+              <details class="mkdocstrings-source">
+                <summary>Source code in <code>conjugate/distributions.py</code></summary>
+                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1499">1499</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1500">1500</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1501">1501</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1502">1502</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1503">1503</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1504">1504</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1505">1505</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1506">1506</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1507">1507</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1508">1508</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1509">1509</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1510">1510</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1511">1511</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1512">1512</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1513">1513</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1514">1514</a></span>
+<span class="normal"><a href="#conjugate.distributions.Rayleigh--source--__codelineno-0-1515">1515</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="conjugate.distributions.Rayleigh--source--__span-0-1499"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1499" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1499"></a><span class="nd">@dataclass</span>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1500"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1500" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1500"></a><span class="k">class</span><span class="w"> </span><span class="nc">Rayleigh</span><span class="p">(</span><span class="n">ContinuousPlotDistMixin</span><span class="p">,</span> <span class="n">SliceMixin</span><span class="p">):</span>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1501"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1501" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1501"></a><span class="w">    </span><span class="sd">"""Rayleigh distribution.</span>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1502"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1502" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1502"></a>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1503"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1503" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1503"></a><span class="sd">    &lt;a href=https://en.wikipedia.org/wiki/Rayleigh_distribution&gt;Rayleigh Distribution&lt;/a&gt;</span>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1504"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1504" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1504"></a><span class="sd">    &lt;a href=https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.rayleigh.html&gt;Scipy Docmentation&lt;/a&gt;</span>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1505"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1505" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1505"></a>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1506"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1506" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1506"></a><span class="sd">    Args:</span>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1507"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1507" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1507"></a><span class="sd">        sigma: scale parameter</span>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1508"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1508" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1508"></a>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1509"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1509" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1509"></a><span class="sd">    """</span>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1510"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1510" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1510"></a>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1511"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1511" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1511"></a>    <span class="n">sigma</span><span class="p">:</span> <span class="n">PositiveReal</span>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1512"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1512" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1512"></a>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1513"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1513" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1513"></a>    <span class="nd">@property</span>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1514"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1514" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1514"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">dist</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="conjugate.distributions.Rayleigh--source--__span-0-1515"><a id="conjugate.distributions.Rayleigh--source--__codelineno-0-1515" name="conjugate.distributions.Rayleigh--source--__codelineno-0-1515"></a>        <span class="k">return</span> <span class="n">stats</span><span class="o">.</span><span class="n">rayleigh</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sigma</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
               </details>
 

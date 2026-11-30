@@ -577,6 +577,52 @@ class InverseGamma(ContinuousPlotDistMixin, SliceMixin):
 
 
 @dataclass
+class InverseGaussian(ContinuousPlotDistMixin, SliceMixin):
+    """Inverse Gaussian distribution.
+
+    Parameterized by the mean and the shape, the probability density function
+    is
+
+        f(x | mu, lam) = sqrt(lam / (2 pi x^3)) exp(-lam (x - mu)^2 / (2 mu^2 x))
+
+    Note:
+        `scipy.stats.invgauss` uses a standard form where the mean is
+        `mu * scale`, so the mean is passed as `mu / lam` with `scale=lam`.
+
+    Args:
+        mu: mean of the distribution
+        lam: shape parameter
+
+    Example:
+        ```python
+        import matplotlib.pyplot as plt
+        import numpy as np
+
+        from conjugate.distributions import InverseGaussian
+
+        mu = np.array([1.0, 2.0, 4.0])
+        lam = 2.0
+
+        distribution = InverseGaussian(mu=mu, lam=lam)
+        ax = distribution.set_bounds(0, 10).plot_pdf(label=["mu=1", "mu=2", "mu=4"])
+        ax.legend()
+        ```
+        <!--
+        plt.savefig("plot-check.png")
+        plt.close()
+        -->
+
+    """
+
+    mu: PositiveReal
+    lam: PositiveReal
+
+    @property
+    def dist(self):
+        return stats.invgauss(mu=self.mu / self.lam, scale=self.lam)
+
+
+@dataclass
 class Levy(ContinuousPlotDistMixin, SliceMixin):
     """Levy distribution.
 

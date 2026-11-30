@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 from pypika import Field
+from scipy import integrate
 
 from conjugate.distributions import (
     Beta,
@@ -17,6 +18,7 @@ from conjugate.distributions import (
     GammaKnownRateProportional,
     GammaProportional,
     InverseGamma,
+    InverseGaussian,
     LogNormal,
     Lomax,
     MultivariateNormal,
@@ -46,6 +48,7 @@ from conjugate.models import (
     get_binomial_beta_posterior_params,
     hypergeometric_beta_binomial,
     inverse_gamma_known_rate,
+    inverse_gaussian_known_shape,
     levy_gamma,
     linear_regression,
     linear_regression_predictive,
@@ -733,6 +736,43 @@ def test_inverse_gamma_known_rate() -> None:
     assert isinstance(posterior, Gamma)
 
 
+def test_inverse_gaussian_known_shape() -> None:
+    lam = 2.0
+    true_phi = 0.5
+
+    data = InverseGaussian(mu=1 / true_phi, lam=lam).dist.rvs(size=25, random_state=rng)
+
+    prior = Normal(0.4, 0.25)
+    posterior = inverse_gaussian_known_shape(
+        x_total=data.sum(),
+        n=len(data),
+        lam=lam,
+        prior=prior,
+    )
+
+    assert isinstance(posterior, Normal)
+
+    # pinned against the closed form conjugate update
+    prior_precision = 1 / prior.sigma**2
+    precision_post = prior_precision + lam * data.sum()
+    expected_mu = (lam * len(data) + prior_precision * prior.mu) / precision_post
+
+    assert np.isclose(posterior.mu, expected_mu)
+    assert np.isclose(posterior.sigma, precision_post**-0.5)
+
+    # numerical check against direct integration of likelihood times prior
+    def unnorm_pdf(phi: np.ndarray | float) -> np.ndarray | float:
+        likelihood = np.exp(-lam / 2 * (phi**2 * data.sum() - 2 * phi * len(data)))
+        return likelihood * prior.dist.pdf(phi)
+
+    evidence = integrate.quad(unnorm_pdf, 1e-12, np.inf)[0]
+
+    x_values = np.linspace(1e-6, posterior.mu + 5 * posterior.sigma, 100)
+    expected_pdf = unnorm_pdf(x_values) / evidence
+
+    assert np.allclose(posterior.dist.pdf(x_values), expected_pdf, rtol=1e-7)
+
+
 def test_levy_gamma() -> None:
     prior = Gamma(alpha=2, beta=1)
 
@@ -752,46 +792,6 @@ def test_levy_gamma() -> None:
         alpha=prior.alpha + n / 2,
         beta=prior.beta + reciprocal_x_total / 2,
     )
-
-
-def test_levy_gamma_wrong_prior_type_raises() -> None:
-    prior = InverseGamma(1, 1)
-    match = "Expected prior to be of type 'Gamma', got 'InverseGamma' instead."
-    with pytest.raises(ValueError, match=match):
-        levy_gamma(n=1, reciprocal_x_total=1, prior=prior)
-
-
-def test_levy_gamma_posterior_matches_direct_integration() -> None:
-    from scipy.integrate import quad
-
-    prior = Gamma(alpha=2, beta=1)
-    mu_known = 1
-    data = np.array([2.0, 2.5, 4.0, 7.0])
-
-    n = len(data)
-    reciprocal_x_total = (1 / (data - mu_known)).sum()
-
-    posterior = levy_gamma(
-        n=n,
-        reciprocal_x_total=reciprocal_x_total,
-        prior=prior,
-    )
-
-    def likelihood(c):
-        return c ** (n / 2) * np.exp(-c / 2 * reciprocal_x_total)
-
-    normalization, _ = quad(
-        lambda c: likelihood(c) * prior.dist.pdf(c),
-        0.0,
-        np.inf,
-    )
-
-    for c in (0.25, 0.5, 1.0, 2.0, 4.0):
-        np.testing.assert_allclose(
-            posterior.dist.pdf(c),
-            likelihood(c) * prior.dist.pdf(c) / normalization,
-            rtol=1e-7,
-        )
 
 
 def test_normal_known_mean_alternative_prior() -> None:

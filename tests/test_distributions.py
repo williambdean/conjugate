@@ -18,6 +18,7 @@ from conjugate.distributions import (
     Geometric,
     Hypergeometric,
     InverseGamma,
+    InverseGaussian,
     InverseWishart,
     Levy,
     LogNormal,
@@ -442,6 +443,7 @@ def test_plot_pmf(dist) -> None:
         Lomax(alpha=1, lam=1),
         StudentT(mu=0, sigma=1, nu=10),
         InverseGamma(alpha=1, beta=1),
+        InverseGaussian(mu=2, lam=1),
         Pareto(x_m=10, alpha=1),
         Uniform(low=10, high=20),
         Normal(mu=0, sigma=1),
@@ -617,3 +619,21 @@ def test_geometric_slice(one_start: bool) -> None:
     expected_distribution = Geometric(p=np.array([0.25, 0.5]), one_start=one_start)
     np.testing.assert_allclose(result.p, expected_distribution.p)
     assert result.one_start == expected_distribution.one_start
+
+
+def test_inverse_gaussian() -> None:
+    mu, lam = 2.0, 3.0
+    inverse_gaussian = InverseGaussian(mu=mu, lam=lam)
+
+    assert np.isclose(inverse_gaussian.dist.mean(), mu)
+
+    x = np.array([0.5, 1.0, mu, 4.0])
+
+    closed_form = np.sqrt(lam / (2 * np.pi * x**3)) * np.exp(
+        -lam * (x - mu) ** 2 / (2 * mu**2 * x)
+    )
+    assert np.allclose(inverse_gaussian.dist.pdf(x), closed_form)
+
+    scipy_dist = stats.invgauss(mu=mu / lam, scale=lam)
+    assert np.allclose(inverse_gaussian.dist.pdf(x), scipy_dist.pdf(x))
+    assert np.isclose(inverse_gaussian.dist.cdf(mu), scipy_dist.cdf(mu))

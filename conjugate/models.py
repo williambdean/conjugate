@@ -793,6 +793,11 @@ def gamma_known_shape_predictive(
 ) -> CompoundGamma:
     """Predictive distribution for a gamma likelihood with a gamma distribution
 
+    Integrating out the rate of a Gamma likelihood against a Gamma prior
+    leaves a beta prime kernel. The result is returned as CompoundGamma,
+    the library's name for the scaled BetaPrime distribution; the two
+    classes produce the same density.
+
     Args:
         distribution: Gamma distribution
         alpha: known shape parameter

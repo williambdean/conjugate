@@ -20,6 +20,7 @@ from conjugate.helpers import (
     # Identity
     linear_regression_inputs,
     log_normal_inputs,
+    maxwell_gamma_inputs,
     multinomial_dirichlet_inputs,
     multivariate_normal_inputs,
     # Multivariate
@@ -226,6 +227,21 @@ class TestReciprocalSums:
         result = inverse_gamma_known_rate_inputs(data)
         expected = {"reciprocal_x_total": 1 + 0.5 + 0.25, "n": 3}
         assert result == expected
+
+
+class TestSquareSumCount:
+    """Test functions that extract x2_total and n."""
+
+    def test_maxwell_gamma_inputs(self):
+        data = [1, 2, 3]
+        result = maxwell_gamma_inputs(data)
+        expected = {"x2_total": 1 + 4 + 9, "n": 3}
+        assert result == expected
+
+    def test_maxwell_gamma_inputs_scalar(self):
+        result = maxwell_gamma_inputs(2)
+        assert result["x2_total"] == 4
+        assert result["n"] == 1
 
 
 class TestVonMises:

@@ -577,76 +577,6 @@ class InverseGamma(ContinuousPlotDistMixin, SliceMixin):
 
 
 @dataclass
-class InverseGaussian(ContinuousPlotDistMixin, SliceMixin):
-    """Inverse Gaussian distribution.
-
-    Parameterized by the mean and the shape, the probability density function
-    is
-
-        f(x | mu, lam) = sqrt(lam / (2 pi x^3)) exp(-lam (x - mu)^2 / (2 mu^2 x))
-
-    Note:
-        `scipy.stats.invgauss` uses a standard form where the mean is
-        `mu * scale`, so the mean is passed as `mu / lam` with `scale=lam`.
-
-    Args:
-        mu: mean of the distribution
-        lam: shape parameter
-
-    Example:
-        ```python
-        import matplotlib.pyplot as plt
-        import numpy as np
-
-        from conjugate.distributions import InverseGaussian
-
-        mu = np.array([1.0, 2.0, 4.0])
-        lam = 2.0
-
-        distribution = InverseGaussian(mu=mu, lam=lam)
-        ax = distribution.set_bounds(0, 10).plot_pdf(label=["mu=1", "mu=2", "mu=4"])
-        ax.legend()
-        ```
-        <!--
-        plt.savefig("plot-check.png")
-        plt.close()
-        -->
-
-    """
-
-    mu: PositiveReal
-    lam: PositiveReal
-
-    @property
-    def dist(self):
-        return stats.invgauss(mu=self.mu / self.lam, scale=self.lam)
-
-
-@dataclass
-class Levy(ContinuousPlotDistMixin, SliceMixin):
-    """Levy distribution.
-
-    A stable distribution with support above the location parameter mu.
-    It can be seen as a scaled inverse-chi-square distribution.
-
-    <a href=https://en.wikipedia.org/wiki/L%C3%A9vy_distribution>Levy Distribution</a>
-    <a href=https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.levy.html>Scipy Docmentation</a>
-
-    Args:
-        mu: location parameter
-        c: scale parameter
-
-    """
-
-    mu: Real
-    c: PositiveReal
-
-    @property
-    def dist(self):
-        return stats.levy(loc=self.mu, scale=self.c)
-
-
-@dataclass
 class NormalInverseGamma:
     """Normal inverse gamma distribution.
 
@@ -1543,6 +1473,76 @@ class Weibull(ContinuousPlotDistMixin, SliceMixin):
 
 
 @dataclass
+class InverseGaussian(ContinuousPlotDistMixin, SliceMixin):
+    """Inverse Gaussian distribution.
+
+    Parameterized by the mean and the shape, the probability density function
+    is
+
+        f(x | mu, lam) = sqrt(lam / (2 pi x^3)) exp(-lam (x - mu)^2 / (2 mu^2 x))
+
+    Note:
+        `scipy.stats.invgauss` uses a standard form where the mean is
+        `mu * scale`, so the mean is passed as `mu / lam` with `scale=lam`.
+
+    Args:
+        mu: mean of the distribution
+        lam: shape parameter
+
+    Example:
+        ```python
+        import matplotlib.pyplot as plt
+        import numpy as np
+
+        from conjugate.distributions import InverseGaussian
+
+        mu = np.array([1.0, 2.0, 4.0])
+        lam = 2.0
+
+        distribution = InverseGaussian(mu=mu, lam=lam)
+        ax = distribution.set_bounds(0, 10).plot_pdf(label=["mu=1", "mu=2", "mu=4"])
+        ax.legend()
+        ```
+        <!--
+        plt.savefig("plot-check.png")
+        plt.close()
+        -->
+
+    """
+
+    mu: PositiveReal
+    lam: PositiveReal
+
+    @property
+    def dist(self):
+        return stats.invgauss(mu=self.mu / self.lam, scale=self.lam)
+
+
+@dataclass
+class Levy(ContinuousPlotDistMixin, SliceMixin):
+    """Levy distribution.
+
+    A stable distribution with support above the location parameter mu.
+    It can be seen as a scaled inverse-chi-square distribution.
+
+    <a href=https://en.wikipedia.org/wiki/L%C3%A9vy_distribution>Levy Distribution</a>
+    <a href=https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.levy.html>Scipy Docmentation</a>
+
+    Args:
+        mu: location parameter
+        c: scale parameter
+
+    """
+
+    mu: Real
+    c: PositiveReal
+
+    @property
+    def dist(self):
+        return stats.levy(loc=self.mu, scale=self.c)
+
+
+@dataclass
 class Rayleigh(ContinuousPlotDistMixin, SliceMixin):
     """Rayleigh distribution.
 
@@ -1599,3 +1599,29 @@ class Nakagami(ContinuousPlotDistMixin, SliceMixin):
         # scipy uses a scale on x, so the spread parameter omega with
         # E[x^2] = omega corresponds to scale = sqrt(omega)
         return stats.nakagami(self.m, scale=self.omega**0.5)
+
+
+@dataclass
+class MaxwellBoltzmann(ContinuousPlotDistMixin, SliceMixin):
+    """Maxwell-Boltzmann distribution.
+
+    Distribution of the speed of molecules in an idealized gas, also
+    known as the Maxwell distribution. scipy wraps it as `maxwell`.
+
+    With theta = 1 / alpha^2, the likelihood is
+
+        L(theta) proportional to theta^(3n / 2) exp(-theta * sum(x_i^2) / 2)
+
+    which makes a Gamma prior on theta conjugate; see
+    `maxwell_gamma` in `conjugate.models`.
+
+    Args:
+        alpha: scale parameter
+
+    """
+
+    alpha: PositiveReal
+
+    @property
+    def dist(self):
+        return stats.maxwell(scale=self.alpha)

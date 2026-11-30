@@ -1,7 +1,8 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
-from scipy.special import betaln
+from scipy import stats
+from scipy.special import betaln, gammaln
 
 from conjugate.distributions import (
     Beta,
@@ -22,6 +23,7 @@ from conjugate.distributions import (
     Lomax,
     MultivariateNormal,
     MultivariateStudentT,
+    Nakagami,
     NegativeBinomial,
     Normal,
     NormalGamma,
@@ -432,11 +434,46 @@ def test_plot_pmf(dist) -> None:
         Normal(mu=0, sigma=1),
         Exponential(lam=1),
         Weibull(beta=1, theta=1),
+        Nakagami(m=1, omega=1),
     ],
 )
 def test_plot_pdf(dist) -> None:
     ax = dist.set_bounds(0, 10).plot_pdf()
     assert isinstance(ax, plt.Axes)
+
+
+@pytest.mark.parametrize(
+    "m, omega",
+    [
+        (0.5, 1),
+        (1.0, 2.0),
+        (np.array([0.5, 1.0, 2.0]), 1.0),
+    ],
+)
+def test_nakagami(m, omega) -> None:
+    nakagami = Nakagami(m=m, omega=omega)
+
+    x = np.linspace(0.1, 2.0, 5)[:, None]
+    closed_form_pdf = (
+        2
+        * m**m
+        / (np.exp(gammaln(m)) * omega**m)
+        * x ** (2 * m - 1)
+        * np.exp(-m * x**2 / omega)
+    )
+    np.testing.assert_allclose(nakagami.dist.pdf(x), closed_form_pdf, rtol=1e-10)
+
+
+def test_nakagami_half_normal() -> None:
+    omega = 2.0
+    nakagami = Nakagami(m=0.5, omega=omega)
+
+    x = np.linspace(0.1, 2.0, 5)
+    np.testing.assert_allclose(
+        nakagami.dist.pdf(x),
+        stats.halfnorm(scale=omega**0.5).pdf(x),
+        rtol=1e-10,
+    )
 
 
 def test_normal_gamma() -> None:

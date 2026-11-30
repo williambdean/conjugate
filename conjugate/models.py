@@ -19,6 +19,7 @@
 - Inverse Gamma
 - Linear Regression (Normal)
 - Log Normal
+- Nakagami
 - Multivariate Normal
 - Normal
 - Pareto
@@ -63,6 +64,7 @@ from conjugate.distributions import (
     Multinomial,
     MultivariateNormal,
     MultivariateStudentT,
+    Nakagami,
     NegativeBinomial,
     Normal,
     NormalGamma,
@@ -2243,5 +2245,74 @@ def weibull_inverse_gamma_known_shape(
     """
     alpha_post = prior.alpha + n
     beta_post = prior.beta + x_beta_total
+
+    return InverseGamma(alpha=alpha_post, beta=beta_post)
+
+
+@add_associated_likelihood(Nakagami)
+@validate_prior_type
+def nakagami_known_shape(
+    *,
+    x2_total: NUMERIC,
+    n: NUMERIC,
+    m: NUMERIC,
+    prior: InverseGamma,
+) -> InverseGamma:
+    """Posterior distribution for a Nakagami likelihood with known shape.
+
+    The shape parameter m is known and there is an inverse gamma prior on the
+    spread parameter omega. The Nakagami likelihood for omega is
+
+    ```python
+    L(omega) proportional to omega ** (-m * n) * exp(-m * x2_total / omega)
+    ```
+
+    so an InverseGamma prior is conjugate.
+
+    Args:
+        x2_total: sum of all squared outcomes
+        n: total number of samples in x2_total
+        m: known shape parameter, at least 0.5
+        prior: InverseGamma prior for omega
+
+    Returns:
+        InverseGamma posterior distribution for omega
+
+    Example:
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import InverseGamma, Nakagami
+        from conjugate.models import nakagami_known_shape
+
+        unknown_omega = 2.0
+        known_m = 1.5
+        true = Nakagami(m=known_m, omega=unknown_omega)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = InverseGamma(2, 2)
+
+        posterior = nakagami_known_shape(
+            x2_total=(data**2).sum(),
+            n=n_samples,
+            m=known_m,
+            prior=prior,
+        )
+
+        bound = 5
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, bound).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, bound).plot_pdf(ax=ax, label="prior")
+        ax.axvline(unknown_omega, color="black", linestyle="--", label="true omega")
+        ax.legend()
+        ```
+
+    """
+    alpha_post = prior.alpha + m * n
+    beta_post = prior.beta + m * x2_total
 
     return InverseGamma(alpha=alpha_post, beta=beta_post)

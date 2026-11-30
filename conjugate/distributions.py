@@ -577,6 +577,30 @@ class InverseGamma(ContinuousPlotDistMixin, SliceMixin):
 
 
 @dataclass
+class Levy(ContinuousPlotDistMixin, SliceMixin):
+    """Levy distribution.
+
+    A stable distribution with support above the location parameter mu.
+    It can be seen as a scaled inverse-chi-square distribution.
+
+    <a href=https://en.wikipedia.org/wiki/L%C3%A9vy_distribution>Levy Distribution</a>
+    <a href=https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.levy.html>Scipy Docmentation</a>
+
+    Args:
+        mu: location parameter
+        c: scale parameter
+
+    """
+
+    mu: Real
+    c: PositiveReal
+
+    @property
+    def dist(self):
+        return stats.levy(loc=self.mu, scale=self.c)
+
+
+@dataclass
 class NormalInverseGamma:
     """Normal inverse gamma distribution.
 
@@ -1470,6 +1494,25 @@ class Weibull(ContinuousPlotDistMixin, SliceMixin):
         k = self.beta
         lam = self.theta ** (1 / self.beta)
         return stats.weibull_min(c=k, scale=lam)
+
+
+@dataclass
+class Rayleigh(ContinuousPlotDistMixin, SliceMixin):
+    """Rayleigh distribution.
+
+    <a href=https://en.wikipedia.org/wiki/Rayleigh_distribution>Rayleigh Distribution</a>
+    <a href=https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.rayleigh.html>Scipy Docmentation</a>
+
+    Args:
+        sigma: scale parameter
+
+    """
+
+    sigma: PositiveReal
+
+    @property
+    def dist(self):
+        return stats.rayleigh(scale=self.sigma)
 
 
 @dataclass

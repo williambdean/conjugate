@@ -19,6 +19,7 @@ from conjugate.distributions import (
     Hypergeometric,
     InverseGamma,
     InverseWishart,
+    Levy,
     LogNormal,
     Lomax,
     MultivariateNormal,
@@ -32,6 +33,7 @@ from conjugate.distributions import (
     NormalWishart,
     Pareto,
     Poisson,
+    Rayleigh,
     ScaledInverseChiSquared,
     StudentT,
     Uniform,
@@ -371,6 +373,17 @@ def test_beta_prime_with_alpha_one_is_lomax() -> None:
     np.testing.assert_allclose(beta_prime.dist.logpdf(x), lomax.dist.logpdf(x))
 
 
+def test_rayleigh() -> None:
+    sigma = 2.0
+    rayleigh = Rayleigh(sigma=sigma)
+
+    x = np.linspace(0.01, 10, 50)
+    expected = (x / sigma**2) * np.exp(-(x**2) / (2 * sigma**2))
+    np.testing.assert_allclose(rayleigh.dist.pdf(x), expected)
+
+    np.testing.assert_allclose(rayleigh.dist.mean(), sigma * np.sqrt(np.pi / 2))
+
+
 def test_beta_prime_default_scale_is_standard() -> None:
     beta_prime = BetaPrime(alpha=2.5, beta=3.5)
 
@@ -434,6 +447,7 @@ def test_plot_pmf(dist) -> None:
         Normal(mu=0, sigma=1),
         Exponential(lam=1),
         Weibull(beta=1, theta=1),
+        Rayleigh(sigma=1),
         Nakagami(m=1, omega=1),
     ],
 )
@@ -499,6 +513,34 @@ def test_scaled_inverse_chi_squared_round_trip() -> None:
     back_again = scaled_inverse_gamma.to_inverse_gamma()
 
     assert inverse_gamma == back_again
+
+
+def test_levy_pdf_matches_closed_form() -> None:
+    levy = Levy(mu=1, c=2)
+
+    x = np.linspace(levy.mu + 0.01, 20, 100)
+    expected = (
+        np.sqrt(levy.c / (2 * np.pi))
+        * np.exp(-levy.c / (2 * (x - levy.mu)))
+        / (x - levy.mu) ** 1.5
+    )
+
+    np.testing.assert_allclose(levy.dist.pdf(x), expected)
+
+
+def test_levy_plot_pdf() -> None:
+    levy = Levy(mu=1, c=2)
+
+    ax = levy.set_bounds(levy.mu + 0.01, 20).plot_pdf()
+    assert isinstance(ax, plt.Axes)
+
+
+def test_levy_rvs() -> None:
+    levy = Levy(mu=1, c=2)
+
+    samples = levy.dist.rvs(size=10, random_state=np.random.default_rng(0))
+    assert samples.shape == (10,)
+    assert (samples > levy.mu).all()
 
 
 def test_combining_poisson() -> None:

@@ -78,6 +78,7 @@ from conjugate.models import (
     normal_normal_inverse_gamma_predictive,
     normal_predictive,
     pareto_gamma,
+    pareto_pareto_known_shape,
     poisson_gamma,
     poisson_gamma_predictive,
     rayleigh_gamma,
@@ -342,6 +343,102 @@ def test_pareto_gamma() -> None:
     assert isinstance(posterior, Gamma)
     assert posterior.alpha == 6
     assert posterior.beta == 5.787491742782046
+
+
+def test_pareto_pareto_known_shape() -> None:
+    samples = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+    n_samples = len(samples)
+
+    known_alpha = 2
+    prior = Pareto(x_m=1, alpha=12)
+
+    posterior = pareto_pareto_known_shape(
+        n=n_samples,
+        x_min=samples.min(),
+        alpha=known_alpha,
+        prior=prior,
+    )
+
+    assert isinstance(posterior, Pareto)
+    assert posterior.x_m == 1
+    assert posterior.alpha == 2
+
+
+def test_pareto_pareto_known_shape_truncated_posterior() -> None:
+    """The truncated analytic posterior matches a direct grid-Bayes check."""
+    from scipy.integrate import quad
+
+    known_alpha = 1.0
+    n = 20
+    # numpy draws from a lomax, shifting by 1 gives a pareto with x_m = 1
+    data = rng.pareto(known_alpha, size=n) + 1.0
+    x_min = data.min()
+
+    prior_x_m = 0.5
+    prior_alpha = 40.0
+    prior = Pareto(x_m=prior_x_m, alpha=prior_alpha)
+
+    posterior = pareto_pareto_known_shape(
+        n=n,
+        x_min=x_min,
+        alpha=known_alpha,
+        prior=prior,
+    )
+
+    assert isinstance(posterior, Pareto)
+    assert posterior.x_m == prior_x_m
+    assert posterior.alpha == prior_alpha - known_alpha * n
+
+    # the returned pareto form, truncated to [prior_x_m, x_min] and
+    # renormalized, must match the direct likelihood x prior posterior
+    def kernel(x):
+        return x ** (known_alpha * n) * prior.dist.pdf(x)
+
+    normalizer = quad(kernel, prior_x_m, x_min)[0]
+
+    posterior_cdf_at_x_min = posterior.dist.cdf(x_min)
+
+    for x in [0.6, 0.75, 0.9, 1.05, x_min - 1e-4]:
+        direct = kernel(x) / normalizer
+        truncated = posterior.dist.pdf(x) / posterior_cdf_at_x_min
+        assert truncated == pytest.approx(direct, rel=1e-8)
+
+    def posterior_mean(q):
+        return q * kernel(q)
+
+    direct_mean = quad(posterior_mean, prior_x_m, x_min)[0] / normalizer
+    edges = np.linspace(prior_x_m, x_min, 100_001)
+    grid = (edges[:-1] + edges[1:]) / 2
+    grid_mean = np.average(grid, weights=kernel(grid))
+
+    assert grid_mean == pytest.approx(direct_mean, rel=1e-6)
+
+
+def test_pareto_pareto_known_shape_improper_prior() -> None:
+    samples = np.array([1.0, 2.0, 3.0])
+    n_samples = len(samples)
+
+    known_alpha = 2
+
+    with pytest.raises(ValueError, match="proper"):
+        pareto_pareto_known_shape(
+            n=n_samples,
+            x_min=samples.min(),
+            alpha=known_alpha,
+            prior=Pareto(x_m=1, alpha=known_alpha * n_samples),
+        )
+
+
+def test_pareto_pareto_known_shape_invalid_data() -> None:
+    samples = np.array([0.5, 2.0, 3.0])
+
+    with pytest.raises(ValueError, match="at least the prior minimum"):
+        pareto_pareto_known_shape(
+            n=3,
+            x_min=samples.min(),
+            alpha=1,
+            prior=Pareto(x_m=1, alpha=10),
+        )
 
 
 def test_exponential_gamma() -> None:

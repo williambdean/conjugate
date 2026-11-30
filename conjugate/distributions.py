@@ -40,13 +40,9 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from packaging import version
-from scipy import __version__ as scipy_version
 from scipy import stats
 from scipy.special import gammaln, i0
 
-from conjugate._beta_geometric import beta_geometric
-from conjugate._compound_gamma import compound_gamma
 from conjugate._typing import NUMERIC, Natural, PositiveReal, Probability, Real
 from conjugate.plot import (
     ContinuousPlotDistMixin,
@@ -402,10 +398,6 @@ class BetaNegativeBinomial(DiscretePlotMixin, SliceMixin):
 
     @property
     def dist(self):
-        if version.parse(scipy_version).release < version.parse("1.12.0").release:
-            msg = "BetaNegativeBinomial.dist requires scipy >= 1.12.0"
-            raise NotImplementedError(msg)
-
         return stats.betanbinom(self.n, self.alpha, self.beta)
 
 
@@ -451,7 +443,8 @@ class BetaGeometric(DiscretePlotMixin, SliceMixin):
 
     @property
     def dist(self):
-        return beta_geometric(self.alpha, self.beta, one_start=self.one_start)
+        loc = 1 if self.one_start else 0
+        return stats.betanbinom(n=1, a=self.alpha, b=self.beta, loc=loc)
 
 
 @dataclass
@@ -786,6 +779,14 @@ class Lomax(ContinuousPlotDistMixin, SliceMixin):
 class CompoundGamma(ContinuousPlotDistMixin, SliceMixin):
     """Compound gamma distribution.
 
+    Predictive distribution for a Gamma likelihood with a Gamma prior
+    on the rate. Same density as BetaPrime under a different naming
+    convention: this name reflects the compounding derivation, the
+    BetaPrime name reflects the distribution-theory derivation.
+
+    See also:
+        BetaPrime: same density, standard parameterization and naming
+
     Args:
         alpha: shape
         beta: scale
@@ -799,7 +800,48 @@ class CompoundGamma(ContinuousPlotDistMixin, SliceMixin):
 
     @property
     def dist(self):
-        return compound_gamma(a=self.alpha, b=self.beta, q=self.lam)
+        return stats.betaprime(a=self.alpha, b=self.beta, scale=self.lam)
+
+
+@dataclass
+class BetaPrime(ContinuousPlotDistMixin, SliceMixin):
+    """Beta prime distribution.
+
+    Also known as the inverted beta or beta distribution of the second
+    kind. Density on positive reals
+
+        f(x) = (x / lam)^(alpha - 1) (1 + x / lam)^(-(alpha + beta))
+               / (lam B(alpha, beta))
+
+    Arises as the odds p / (1 - p) of a Beta(alpha, beta) random
+    variable, making it the conjugate prior for a Bernoulli likelihood
+    parameterized in odds. With a Gamma prior on a rate, the predictive
+    distribution for Gamma and Exponential likelihoods is a scaled beta
+    prime; the library returns that case under the name CompoundGamma.
+
+    Special cases:
+        Lomax: alpha = 1 (Pareto Type II)
+        F: F(2 * alpha, 2 * beta) up to a beta / alpha scale factor
+
+    See also:
+        CompoundGamma: same density, named for the compounding
+            derivation
+        Lomax: the alpha = 1 slice
+
+    Args:
+        alpha: shape
+        beta: shape
+        lam: scale, defaults to the standard beta prime
+
+    """
+
+    alpha: PositiveReal
+    beta: PositiveReal
+    lam: PositiveReal = 1.0
+
+    @property
+    def dist(self):
+        return stats.betaprime(a=self.alpha, b=self.beta, scale=self.lam)
 
 
 @dataclass

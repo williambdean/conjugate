@@ -285,6 +285,55 @@ def bernoulli_beta_predictive(*, distribution: Beta) -> BetaBinomial:
     return binomial_beta_predictive(n=1, distribution=distribution)
 
 
+@add_associated_likelihood(Bernoulli)
+@validate_prior_type
+def bernoulli_beta_prime(*, x: NUMERIC, prior: BetaPrime) -> BetaPrime:
+    """Posterior for a bernoulli likelihood with a beta prime prior.
+
+    The bernoulli likelihood parameterized in odds lam = p / (1 - p) is
+    conjugate to a beta prime prior. This is the same conjugate update
+    as `bernoulli_beta`, just expressed in odds coordinates: a
+    BetaPrime(alpha, beta) prior with n1 successes and n0 failures
+    gives a BetaPrime(alpha + n1, beta + n0) posterior.
+
+    No predictive function is provided here. The posterior predictive
+    in odds space is not a standard named distribution, so the
+    predictive path runs through transforming the posterior to
+    probability space: if lam ~ BetaPrime(alpha, beta) then
+    p = lam / (1 + lam) ~ Beta(alpha, beta), and `bernoulli_beta_predictive`
+    applies from there.
+
+    Args:
+        x: successes from a single trial
+        prior: BetaPrime distribution prior on the odds
+
+    Returns:
+        BetaPrime distribution posterior on the odds
+
+    Examples:
+       Information gain from a single coin flip in odds space
+
+        ```python
+        from conjugate.distributions import BetaPrime
+        from conjugate.models import bernoulli_beta_prime
+
+        prior = BetaPrime(1, 1)
+
+        # Positive outcome
+        x = 1
+        posterior = bernoulli_beta_prime(x=x, prior=prior)
+
+        posterior.dist.ppf([0.025, 0.975])
+        # array([ 0.18780911, 78.49683532])
+        ```
+
+    """
+    alpha_post = prior.alpha + x
+    beta_post = prior.beta + (1 - x)
+
+    return BetaPrime(alpha=alpha_post, beta=beta_post)
+
+
 @add_associated_likelihood(NegativeBinomial)
 @validate_prior_type
 def negative_binomial_beta(*, r: NUMERIC, n: NUMERIC, x: NUMERIC, prior: Beta) -> Beta:

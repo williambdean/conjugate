@@ -35,6 +35,7 @@ from conjugate.distributions import (
 from conjugate.models import (
     bernoulli_beta,
     bernoulli_beta_predictive,
+    bernoulli_beta_prime,
     beta,
     binomial_beta,
     exponential_gamma,
@@ -707,6 +708,43 @@ def test_bernoulli_beta_predictive() -> None:
     pp = bernoulli_beta_predictive(distribution=prior)
 
     assert pp == BetaBinomial(n=1, alpha=1, beta=1)
+
+
+def test_bernoulli_beta_prime() -> None:
+    prior = BetaPrime(alpha=1, beta=1)
+
+    posterior = bernoulli_beta_prime(x=1, prior=prior)
+    assert posterior == BetaPrime(alpha=2, beta=1)
+
+    posterior = bernoulli_beta_prime(x=0, prior=prior)
+    assert posterior == BetaPrime(alpha=1, beta=2)
+
+
+def test_bernoulli_beta_prime_matches_bernoulli_beta() -> None:
+    # Transforming the odds-space posterior to probability space gives
+    # the same density as the beta posterior for the same data
+    alpha_prior, beta_prior = 2, 5
+    x = 1
+
+    odds_posterior = bernoulli_beta_prime(
+        x=x,
+        prior=BetaPrime(alpha=alpha_prior, beta=beta_prior),
+    )
+    prob_posterior = bernoulli_beta(
+        x=x,
+        prior=Beta(alpha=alpha_prior, beta=beta_prior),
+    )
+
+    p = np.linspace(0.05, 0.95, 100)
+    lam = p / (1 - p)
+
+    # p = lam / (1 + lam) has jacobian dlam / dp = 1 / (1 - p) ** 2
+    density_from_odds = odds_posterior.dist.pdf(lam) / (1 - p) ** 2
+
+    np.testing.assert_allclose(
+        density_from_odds,
+        prob_posterior.dist.pdf(p),
+    )
 
 
 def test_negative_binomial_beta() -> None:

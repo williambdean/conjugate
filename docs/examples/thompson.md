@@ -88,7 +88,8 @@ for _ in range(total_samples):
     estimate = thompson_step(estimate=estimate, rng=rng)
 ```
 
-We can see that the group with the lowest wait time was actually exploited the most!
+We can see that the group with the lowest wait time was actually sampled the most,
+while the close alternative keeps getting explored.
 
 ```python
 fig, axes = plt.subplots(ncols=2, figsize=(14, 7.5))
@@ -104,7 +105,8 @@ ax.set(
 )
 
 ax = axes[1]
-n_times_sampled = estimate.beta - 1
+# alpha accumulates the number of observations for each group
+n_times_sampled = estimate.alpha - 1
 ax.scatter(lam, n_times_sampled / total_samples)
 ax.set(
     xlabel="True Mean Wait Time",

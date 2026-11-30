@@ -1,12 +1,14 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
+from scipy.special import betaln
 
 from conjugate.distributions import (
     Beta,
     BetaBinomial,
     BetaGeometric,
     BetaNegativeBinomial,
+    BetaPrime,
     Binomial,
     CompoundGamma,
     Dirichlet,
@@ -316,6 +318,47 @@ def test_compound_gamma(a, b, q, size) -> None:
     assert dist.dist.rvs(size=size).shape == size
 
 
+def test_beta_prime_log_pdf_matches_closed_form() -> None:
+    alpha, beta, lam = 2.5, 3.7, 4.2
+    beta_prime = BetaPrime(alpha=alpha, beta=beta, lam=lam)
+
+    x = np.linspace(0.01, 50, 100)
+    expected = (
+        (alpha - 1) * np.log(x / lam)
+        - (alpha + beta) * np.log(1 + x / lam)
+        - betaln(alpha, beta)
+        - np.log(lam)
+    )
+
+    np.testing.assert_allclose(beta_prime.dist.logpdf(x), expected)
+
+
+def test_beta_prime_matches_compound_gamma() -> None:
+    beta_prime = BetaPrime(alpha=2.5, beta=3.5, lam=1.5)
+    compound_gamma = CompoundGamma(alpha=2.5, beta=3.5, lam=1.5)
+
+    x = np.linspace(0.01, 20, 100)
+    np.testing.assert_allclose(beta_prime.dist.logpdf(x), compound_gamma.dist.logpdf(x))
+
+
+def test_beta_prime_with_alpha_one_is_lomax() -> None:
+    beta_prime = BetaPrime(alpha=1, beta=3.5, lam=1.5)
+    lomax = Lomax(alpha=3.5, lam=1.5)
+
+    x = np.linspace(0.01, 20, 100)
+    np.testing.assert_allclose(beta_prime.dist.logpdf(x), lomax.dist.logpdf(x))
+
+
+def test_beta_prime_default_scale_is_standard() -> None:
+    beta_prime = BetaPrime(alpha=2.5, beta=3.5)
+
+    assert beta_prime.lam == 1.0
+
+    x = np.linspace(0.01, 20, 100)
+    expected = (2.5 - 1) * np.log(x) - (2.5 + 3.5) * np.log(1 + x) - betaln(2.5, 3.5)
+    np.testing.assert_allclose(beta_prime.dist.logpdf(x), expected)
+
+
 def test_binomial_max_value() -> None:
     n = np.array([10, 20, 15])
     p = 0.5
@@ -357,6 +400,7 @@ def test_plot_pmf(dist) -> None:
         Beta(alpha=1, beta=1),
         Gamma(alpha=1, beta=1),
         CompoundGamma(alpha=1, beta=1, lam=1),
+        BetaPrime(alpha=1, beta=1, lam=1),
         LogNormal(mu=1, sigma=1),
         ScaledInverseChiSquared(nu=1, sigma2=1),
         VonMises(mu=0, kappa=1),

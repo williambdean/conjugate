@@ -779,6 +779,14 @@ class Lomax(ContinuousPlotDistMixin, SliceMixin):
 class CompoundGamma(ContinuousPlotDistMixin, SliceMixin):
     """Compound gamma distribution.
 
+    Predictive distribution for a Gamma likelihood with a Gamma prior
+    on the rate. Same density as BetaPrime under a different naming
+    convention: this name reflects the compounding derivation, the
+    BetaPrime name reflects the distribution-theory derivation.
+
+    See also:
+        BetaPrime: same density, standard parameterization and naming
+
     Args:
         alpha: shape
         beta: scale
@@ -789,6 +797,47 @@ class CompoundGamma(ContinuousPlotDistMixin, SliceMixin):
     alpha: PositiveReal
     beta: PositiveReal
     lam: PositiveReal
+
+    @property
+    def dist(self):
+        return stats.betaprime(a=self.alpha, b=self.beta, scale=self.lam)
+
+
+@dataclass
+class BetaPrime(ContinuousPlotDistMixin, SliceMixin):
+    """Beta prime distribution.
+
+    Also known as the inverted beta or beta distribution of the second
+    kind. Density on positive reals
+
+        f(x) = (x / lam)^(alpha - 1) (1 + x / lam)^(-(alpha + beta))
+               / (lam B(alpha, beta))
+
+    Arises as the odds p / (1 - p) of a Beta(alpha, beta) random
+    variable, making it the conjugate prior for a Bernoulli likelihood
+    parameterized in odds. With a Gamma prior on a rate, the predictive
+    distribution for Gamma and Exponential likelihoods is a scaled beta
+    prime; the library returns that case under the name CompoundGamma.
+
+    Special cases:
+        Lomax: alpha = 1 (Pareto Type II)
+        F: F(2 * alpha, 2 * beta) up to a beta / alpha scale factor
+
+    See also:
+        CompoundGamma: same density, named for the compounding
+            derivation
+        Lomax: the alpha = 1 slice
+
+    Args:
+        alpha: shape
+        beta: shape
+        lam: scale, defaults to the standard beta prime
+
+    """
+
+    alpha: PositiveReal
+    beta: PositiveReal
+    lam: PositiveReal = 1.0
 
     @property
     def dist(self):

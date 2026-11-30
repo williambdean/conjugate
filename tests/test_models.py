@@ -18,6 +18,7 @@ from conjugate.distributions import (
     GammaKnownRateProportional,
     GammaProportional,
     InverseGamma,
+    InverseGaussian,
     LogNormal,
     Lomax,
     MultivariateNormal,
@@ -47,6 +48,7 @@ from conjugate.models import (
     get_binomial_beta_posterior_params,
     hypergeometric_beta_binomial,
     inverse_gamma_known_rate,
+    inverse_gaussian_known_shape,
     linear_regression,
     linear_regression_predictive,
     log_normal,
@@ -369,6 +371,45 @@ def test_exponential_gamma_predictive_matches_marginal_integral() -> None:
             np.inf,
         )
         assert np.isclose(predictive.dist.pdf(x), marginal_pdf, rtol=1e-7)
+
+
+def test_inverse_gaussian_known_shape() -> None:
+    lam = 2.0
+    true_phi = 0.5
+
+    data = InverseGaussian(mu=1 / true_phi, lam=lam).dist.rvs(size=25, random_state=rng)
+
+    prior = Normal(0.4, 0.25)
+    posterior = inverse_gaussian_known_shape(
+        x_total=data.sum(),
+        n=len(data),
+        lam=lam,
+        prior=prior,
+    )
+
+    assert isinstance(posterior, Normal)
+
+    # pinned against the closed form conjugate update
+    prior_precision = 1 / prior.sigma**2
+    precision_post = prior_precision + lam * data.sum()
+    expected_mu = (lam * len(data) + prior_precision * prior.mu) / precision_post
+
+    assert np.isclose(posterior.mu, expected_mu)
+    assert np.isclose(posterior.sigma, precision_post**-0.5)
+
+    # numerical check against direct integration of likelihood times prior
+    from scipy.integrate import quad
+
+    def unnorm_pdf(phi: np.ndarray | float) -> np.ndarray | float:
+        likelihood = np.exp(-lam / 2 * (phi**2 * data.sum() - 2 * phi * len(data)))
+        return likelihood * prior.dist.pdf(phi)
+
+    evidence = quad(unnorm_pdf, 1e-12, np.inf)[0]
+
+    x_values = np.linspace(1e-6, posterior.mu + 5 * posterior.sigma, 100)
+    expected_pdf = unnorm_pdf(x_values) / evidence
+
+    assert np.allclose(posterior.dist.pdf(x_values), expected_pdf, rtol=1e-7)
 
 
 def test_maxwell_gamma() -> None:

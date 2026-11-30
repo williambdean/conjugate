@@ -46,6 +46,7 @@ from conjugate.models import (
     get_binomial_beta_posterior_params,
     hypergeometric_beta_binomial,
     inverse_gamma_known_rate,
+    levy_gamma,
     linear_regression,
     linear_regression_predictive,
     log_normal,
@@ -729,6 +730,67 @@ def test_inverse_gamma_known_rate() -> None:
         prior=prior,
     )
     assert isinstance(posterior, Gamma)
+
+
+def test_levy_gamma() -> None:
+    prior = Gamma(alpha=2, beta=1)
+
+    mu_known = 1
+    data = np.array([2.0, 2.5, 4.0, 7.0])
+    n = len(data)
+    reciprocal_x_total = (1 / (data - mu_known)).sum()
+
+    posterior = levy_gamma(
+        n=n,
+        reciprocal_x_total=reciprocal_x_total,
+        prior=prior,
+    )
+
+    assert isinstance(posterior, Gamma)
+    assert posterior == Gamma(
+        alpha=prior.alpha + n / 2,
+        beta=prior.beta + reciprocal_x_total / 2,
+    )
+
+
+def test_levy_gamma_wrong_prior_type_raises() -> None:
+    prior = InverseGamma(1, 1)
+    match = "Expected prior to be of type 'Gamma', got 'InverseGamma' instead."
+    with pytest.raises(ValueError, match=match):
+        levy_gamma(n=1, reciprocal_x_total=1, prior=prior)
+
+
+def test_levy_gamma_posterior_matches_direct_integration() -> None:
+    from scipy.integrate import quad
+
+    prior = Gamma(alpha=2, beta=1)
+    mu_known = 1
+    data = np.array([2.0, 2.5, 4.0, 7.0])
+
+    n = len(data)
+    reciprocal_x_total = (1 / (data - mu_known)).sum()
+
+    posterior = levy_gamma(
+        n=n,
+        reciprocal_x_total=reciprocal_x_total,
+        prior=prior,
+    )
+
+    def likelihood(c):
+        return c ** (n / 2) * np.exp(-c / 2 * reciprocal_x_total)
+
+    normalization, _ = quad(
+        lambda c: likelihood(c) * prior.dist.pdf(c),
+        0.0,
+        np.inf,
+    )
+
+    for c in (0.25, 0.5, 1.0, 2.0, 4.0):
+        np.testing.assert_allclose(
+            posterior.dist.pdf(c),
+            likelihood(c) * prior.dist.pdf(c) / normalization,
+            rtol=1e-7,
+        )
 
 
 def test_normal_known_mean_alternative_prior() -> None:

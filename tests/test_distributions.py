@@ -20,6 +20,7 @@ from conjugate.distributions import (
     InverseWishart,
     LogNormal,
     Lomax,
+    MaxwellBoltzmann,
     MultivariateNormal,
     MultivariateStudentT,
     NegativeBinomial,
@@ -526,6 +527,16 @@ def test_beta_geometric_random_samples(size: int | None, one_start: bool) -> Non
     else:
         assert isinstance(samples, np.ndarray)
         assert samples.shape == (size,)
+
+
+def test_maxwell_boltzmann_matches_closed_form() -> None:
+    alpha = 1.7
+    dist = MaxwellBoltzmann(alpha=alpha)
+
+    x = np.linspace(0.01, 10, 100)
+    kernel = x**2 * np.exp(-(x**2) / (2 * alpha**2)) / alpha**3
+    expected = np.sqrt(2 / np.pi) * kernel
+    np.testing.assert_allclose(dist.dist.pdf(x), expected)
 
 
 @pytest.mark.parametrize("one_start", [True, False])

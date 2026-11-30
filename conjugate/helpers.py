@@ -975,6 +975,43 @@ def weibull_inverse_gamma_known_shape_inputs(
 
 
 # =============================================================================
+# Square Sum (x2_total, n)
+# Models: maxwell_gamma
+# =============================================================================
+
+
+def maxwell_gamma_inputs(
+    x: NUMERIC,
+    *,
+    sum_fn: Callable | None = None,
+    len_fn: Callable | None = None,
+    power_fn: Callable | None = None,
+) -> dict:
+    """Extract sufficient statistics for maxwell_gamma model.
+
+    Args:
+        x: Observations (array-like or scalar)
+        sum_fn: Function to sum elements, defaults to np.sum
+        len_fn: Function to count elements, defaults to size via np.atleast_1d
+        power_fn: Function for element-wise power, defaults to np.power
+
+    Returns:
+        Dict with keys 'x2_total' and 'n'
+    """
+    if sum_fn is None:
+        sum_fn = _default_sum
+    if len_fn is None:
+        len_fn = _default_len
+    if power_fn is None:
+        power_fn = _default_power
+
+    return {
+        "x2_total": sum_fn(power_fn(x, 2)),
+        "n": len_fn(x),
+    }
+
+
+# =============================================================================
 # Category 15: Multivariate (x_bar, n or just arrays)
 # Models: multivariate_normal_known_covariance, multivariate_normal_known_precision
 # =============================================================================

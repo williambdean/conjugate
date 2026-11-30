@@ -1470,3 +1470,29 @@ class Weibull(ContinuousPlotDistMixin, SliceMixin):
         k = self.beta
         lam = self.theta ** (1 / self.beta)
         return stats.weibull_min(c=k, scale=lam)
+
+
+@dataclass
+class MaxwellBoltzmann(ContinuousPlotDistMixin, SliceMixin):
+    """Maxwell-Boltzmann distribution.
+
+    Distribution of the speed of molecules in an idealized gas, also
+    known as the Maxwell distribution. scipy wraps it as `maxwell`.
+
+    With theta = 1 / alpha^2, the likelihood is
+
+        L(theta) proportional to theta^(3n / 2) exp(-theta * sum(x_i^2) / 2)
+
+    which makes a Gamma prior on theta conjugate; see
+    `maxwell_gamma` in `conjugate.models`.
+
+    Args:
+        alpha: scale parameter
+
+    """
+
+    alpha: PositiveReal
+
+    @property
+    def dist(self):
+        return stats.maxwell(scale=self.alpha)

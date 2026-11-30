@@ -94,7 +94,7 @@ def _(get_parameter_ui, mo, parameters_meta):
 
 @app.cell
 def _(parameters_ui):
-    parameters_ui
+    parameters_ui  # noqa: B018  # marimo renders the cell output
 
 
 @app.cell
@@ -119,7 +119,7 @@ def _(dist, is_cdf, mo, parameters_ui, x_max, x_min):
 
         try:
             return getattr(initialize_dist, method)().set(title=title)
-        except Exception:
+        except Exception:  # noqa: BLE001  # fall back to a bounded plot
             initialize_dist.set_bounds(
                 default(x_min.value, getattr(initialize_dist, "_min_value", -10)),
                 default(x_max.value, getattr(initialize_dist, "_max_value", 10)),
@@ -127,7 +127,7 @@ def _(dist, is_cdf, mo, parameters_ui, x_max, x_min):
 
             try:
                 return getattr(initialize_dist, method)().set(title=title)
-            except Exception:
+            except Exception:  # noqa: BLE001  # show a message instead
                 return mo.md("The distribution couldn't be plotted.")
 
     return initialize_dist, plot

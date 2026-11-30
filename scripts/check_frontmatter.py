@@ -38,7 +38,7 @@ def check_frontmatter(file_path: Path) -> str | None:
     """
     try:
         content = file_path.read_text(encoding="utf-8")
-    except Exception as e:
+    except (OSError, UnicodeDecodeError) as e:
         return f"Could not read file: {e}"
 
     # Check for frontmatter

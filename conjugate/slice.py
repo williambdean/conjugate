@@ -12,7 +12,7 @@ class SliceMixin:
         def take_slice(value, key):
             try:
                 return value[key]
-            except Exception:
+            except (TypeError, KeyError, IndexError):
                 return value
 
         new_params = {k: take_slice(value=v, key=key) for k, v in self.params.items()}

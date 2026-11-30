@@ -446,7 +446,7 @@ def geometric_beta_predictive(
 def get_dirichlet_posterior_params(alpha_prior: NUMERIC, x: NUMERIC) -> NUMERIC:
     try:
         return alpha_prior + x
-    except Exception:
+    except TypeError:
         return [alpha_prior_i + x_i for alpha_prior_i, x_i in zip(alpha_prior, x)]
 
 

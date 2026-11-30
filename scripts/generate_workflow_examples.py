@@ -66,7 +66,7 @@ def generate_ab_testing_example():
     print(f"Variant B: Beta({posterior_b.alpha}, {posterior_b.beta})")
 
     # Create visualization
-    fig, ax = plt.subplots(figsize=(10, 6))
+    _fig, ax = plt.subplots(figsize=(10, 6))
     x = np.linspace(0, 1, 1000)
 
     ax.plot(
@@ -181,7 +181,7 @@ def generate_website_analytics_example():
     print(f"Tomorrow's views prediction: {pred_mean:.0f} ± {pred_std:.0f}")
 
     # Create visualization
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 5))
+    _fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 5))
 
     # Plot 1: Daily views time series
     ax1.plot(range(1, 31), daily_views, "o-", color="steelblue", alpha=0.7)
@@ -286,7 +286,7 @@ def generate_survey_analysis_example():
         print(f"{cat}: {prob:.3f}")
 
     # Create visualization
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
+    _fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
 
     # Plot 1: Response counts
     colors = ["#2E8B57", "#4682B4", "#DAA520", "#DC143C"]
@@ -401,7 +401,7 @@ def generate_temperature_example():
     print(f"Expected variance: {expected_variance:.6f}")
 
     # Create visualization
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
+    _fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
 
     # Plot 1: Temperature measurements over time
     ax1.plot(
@@ -535,7 +535,7 @@ def generate_exponential_example():
     print(f"Interval 95% CI: [{interval_ci[0]:.3f}, {interval_ci[1]:.3f}] minutes")
 
     # Create visualization
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
+    _fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
 
     # Plot 1: Arrival intervals over time
     ax1.plot(

@@ -58,6 +58,7 @@ nav:
           - Shortest Path: examples/shortest-path-itt.md
           - Linear Regression: examples/linear-regression.md
           - Unsupported Distributions: examples/unsupported-distributions.md
+          - Von Mises-Fisher Conjugacy: examples/von-mises-fisher.md
           - Inference in SQL: examples/sql.md
           - Bootstrap Comparison: examples/bootstrap.md
           - Limit Estimation: examples/limit.md

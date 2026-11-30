@@ -18,6 +18,7 @@ from conjugate.distributions import (
     GammaKnownRateProportional,
     GammaProportional,
     InverseGamma,
+    InverseGaussian,
     LogNormal,
     Lomax,
     MultivariateNormal,
@@ -48,9 +49,12 @@ from conjugate.models import (
     get_binomial_beta_posterior_params,
     hypergeometric_beta_binomial,
     inverse_gamma_known_rate,
+    inverse_gaussian_known_shape,
     linear_regression,
     linear_regression_predictive,
     log_normal,
+    maxwell_gamma,
+    maxwell_gamma_predictive,
     multinomial_dirichlet,
     multivariate_normal,
     multivariate_normal_known_covariance,
@@ -368,6 +372,108 @@ def test_exponential_gamma_predictive_matches_marginal_integral() -> None:
             np.inf,
         )
         assert np.isclose(predictive.dist.pdf(x), marginal_pdf, rtol=1e-7)
+
+
+def test_inverse_gaussian_known_shape() -> None:
+    lam = 2.0
+    true_phi = 0.5
+
+    data = InverseGaussian(mu=1 / true_phi, lam=lam).dist.rvs(size=25, random_state=rng)
+
+    prior = Normal(0.4, 0.25)
+    posterior = inverse_gaussian_known_shape(
+        x_total=data.sum(),
+        n=len(data),
+        lam=lam,
+        prior=prior,
+    )
+
+    assert isinstance(posterior, Normal)
+
+    # pinned against the closed form conjugate update
+    prior_precision = 1 / prior.sigma**2
+    precision_post = prior_precision + lam * data.sum()
+    expected_mu = (lam * len(data) + prior_precision * prior.mu) / precision_post
+
+    assert np.isclose(posterior.mu, expected_mu)
+    assert np.isclose(posterior.sigma, precision_post**-0.5)
+
+    # numerical check against direct integration of likelihood times prior
+    from scipy.integrate import quad
+
+    def unnorm_pdf(phi: np.ndarray | float) -> np.ndarray | float:
+        likelihood = np.exp(-lam / 2 * (phi**2 * data.sum() - 2 * phi * len(data)))
+        return likelihood * prior.dist.pdf(phi)
+
+    evidence = quad(unnorm_pdf, 1e-12, np.inf)[0]
+
+    x_values = np.linspace(1e-6, posterior.mu + 5 * posterior.sigma, 100)
+    expected_pdf = unnorm_pdf(x_values) / evidence
+
+    assert np.allclose(posterior.dist.pdf(x_values), expected_pdf, rtol=1e-7)
+
+
+def test_maxwell_gamma() -> None:
+    data = np.array([1.0, 2.0, 3.0, 4.0])
+    n = len(data)
+    x2_total = (data**2).sum()
+
+    prior = Gamma(alpha=2, beta=1)
+    posterior = maxwell_gamma(x2_total=x2_total, n=n, prior=prior)
+
+    assert isinstance(posterior, Gamma)
+    assert posterior == Gamma(alpha=2 + 1.5 * n, beta=1 + x2_total / 2)
+    assert posterior == Gamma(alpha=8.0, beta=16.0)
+
+
+def test_maxwell_gamma_matches_direct_integration() -> None:
+    from scipy.integrate import quad
+
+    data = np.array([0.8, 1.2, 2.1])
+    n = len(data)
+    x2_total = (data**2).sum()
+
+    prior = Gamma(alpha=2, beta=1)
+    posterior = maxwell_gamma(x2_total=x2_total, n=n, prior=prior)
+
+    assert posterior == Gamma(alpha=2 + 1.5 * n, beta=1 + x2_total / 2)
+
+    def unnormalized(theta: np.ndarray) -> np.ndarray:
+        likelihood = theta ** (1.5 * n) * np.exp(-theta * x2_total / 2)
+        return prior.dist.pdf(theta) * likelihood
+
+    normalization, _ = quad(unnormalized, 0.0, np.inf)
+
+    for theta in (0.5, 1.0, 2.0):
+        direct = unnormalized(theta) / normalization
+        assert np.isclose(posterior.dist.pdf(theta), direct, rtol=1e-7)
+
+
+def test_maxwell_gamma_predictive_matches_direct_integration() -> None:
+    from scipy.integrate import quad
+
+    alpha, beta = 5.0, 7.5
+    posterior = Gamma(alpha=alpha, beta=beta)
+    predictive = maxwell_gamma_predictive(distribution=posterior)
+
+    assert isinstance(predictive, BetaPrime)
+    assert predictive == BetaPrime(alpha=1.5, beta=alpha, lam=beta)
+
+    # Predictive of Y = X^2 / 2: integrating theta out of
+    # f_Y(y) proportional to y^(1/2) theta^(3/2) exp(-theta y)
+    for y in (0.1, 0.5, 1.5):
+        marginal_pdf, _ = quad(
+            lambda theta, y_val=y: (
+                np.sqrt(2 / np.pi)
+                * np.sqrt(2 * y_val)
+                * theta**1.5
+                * np.exp(-theta * y_val)
+                * posterior.dist.pdf(theta)
+            ),
+            0.0,
+            np.inf,
+        )
+        assert np.isclose(predictive.dist.pdf(y), marginal_pdf, rtol=1e-7)
 
 
 def test_normal_known_variance() -> None:

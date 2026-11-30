@@ -19,6 +19,8 @@
 - Inverse Gamma
 - Linear Regression (Normal)
 - Log Normal
+- Maxwell-Boltzmann
+- Nakagami
 - Multivariate Normal
 - Normal
 - Pareto
@@ -58,9 +60,11 @@ from conjugate.distributions import (
     Geometric,
     Hypergeometric,
     InverseGamma,
+    InverseGaussian,
     InverseWishart,
     LogNormal,
     Lomax,
+    MaxwellBoltzmann,
     Multinomial,
     MultivariateNormal,
     MultivariateStudentT,
@@ -2295,3 +2299,172 @@ def weibull_inverse_gamma_known_shape(
     beta_post = prior.beta + x_beta_total
 
     return InverseGamma(alpha=alpha_post, beta=beta_post)
+
+
+@add_associated_likelihood(InverseGaussian)
+@validate_prior_type
+def inverse_gaussian_known_shape(
+    *,
+    x_total: NUMERIC,
+    n: NUMERIC,
+    lam: NUMERIC,
+    prior: Normal,
+) -> Normal:
+    """Posterior distribution for an inverse gaussian likelihood with a known shape and a normal prior on the reciprocal mean.
+
+    The likelihood is parameterized with `phi = 1 / m` where `m` is the mean
+    of the inverse gaussian
+
+        f(x | phi, lam) = sqrt(lam / (2 pi x^3)) exp(-lam / (2 x) (x phi - 1)^2)
+
+    which leads to a likelihood proportional to
+
+        exp(-lam / 2 (phi^2 x_total - 2 phi n))
+
+    A normal prior on `phi` is then conjugate.
+
+    Args:
+        x_total: sum of all outcomes
+        n: total number of samples in x_total
+        lam: known shape parameter
+        prior: Normal prior for the reciprocal mean `phi = 1 / m`
+
+    Returns:
+        Normal posterior distribution for the reciprocal mean
+
+    Examples:
+        Constructed example
+
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import InverseGaussian, Normal
+        from conjugate.models import inverse_gaussian_known_shape
+
+        true_phi = 0.5
+        known_lam = 2.5
+        true = InverseGaussian(mu=1 / true_phi, lam=known_lam)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = Normal(0.5, 1)
+
+        posterior = inverse_gaussian_known_shape(
+            n=n_samples,
+            x_total=data.sum(),
+            lam=known_lam,
+            prior=prior,
+        )
+
+        bound = 1.5
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, bound).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, bound).plot_pdf(ax=ax, label="prior")
+        ax.axvline(true_phi, color="black", linestyle="--", label="true phi")
+        ax.legend()
+        ```
+        <!--
+        plt.savefig("./docs/images/docstrings/inverse_gaussian_known_shape.png")
+        plt.close()
+        -->
+
+        ![inverse_gaussian_known_shape](./images/docstrings/inverse_gaussian_known_shape.png)
+
+    """
+    prior_precision = 1 / prior.sigma**2
+
+    precision_post = prior_precision + lam * x_total
+    mu_post = (lam * n + prior_precision * prior.mu) / precision_post
+
+    return Normal(mu=mu_post, sigma=precision_post**-0.5)
+
+
+@add_associated_likelihood(MaxwellBoltzmann)
+@validate_prior_type
+def maxwell_gamma(*, x2_total: NUMERIC, n: NUMERIC, prior: Gamma) -> Gamma:
+    """Posterior distribution for a Maxwell-Boltzmann likelihood, gamma prior.
+
+    With theta = 1 / alpha^2, the Maxwell-Boltzmann likelihood is
+
+        L(theta) proportional to theta^(3n / 2) exp(-theta * x2_total / 2)
+
+    so a Gamma prior on theta is conjugate and the posterior is
+    Gamma(alpha + 3n / 2, beta + x2_total / 2).
+
+    Reference: Dey, S., Dey, T., Maiti, S. S. (2013), "Bayesian inference
+    for Maxwell distribution under conjugate prior", Model Assisted
+    Statistics and Applications, doi:10.3233/mas-130249
+
+    Args:
+        x2_total: sum of all outcomes squared
+        n: total number of samples in x2_total
+        prior: Gamma prior on theta = 1 / alpha^2
+
+    Returns:
+        Gamma posterior distribution
+
+    Examples:
+        Constructed example
+
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import Gamma, MaxwellBoltzmann
+        from conjugate.helpers import maxwell_gamma_inputs
+        from conjugate.models import maxwell_gamma
+
+        true = MaxwellBoltzmann(alpha=2)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = Gamma(2, 1)
+
+        posterior = maxwell_gamma(**maxwell_gamma_inputs(data), prior=prior)
+
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, 2.5).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, 2.5).plot_pdf(ax=ax, label="prior")
+        true_theta = 1 / true.alpha**2
+        ax.axvline(true_theta, color="black", linestyle="--", label="theta")
+        ax.legend()
+        ```
+
+    """
+    alpha_post = prior.alpha + 1.5 * n
+    beta_post = prior.beta + x2_total / 2
+
+    return Gamma(alpha=alpha_post, beta=beta_post)
+
+
+@add_associated_likelihood(MaxwellBoltzmann)
+@validate_distribution_type
+def maxwell_gamma_predictive(*, distribution: Gamma) -> BetaPrime:
+    """Predictive distribution for a Maxwell-Boltzmann likelihood, gamma prior.
+
+    Returns the predictive distribution of Y = X^2 / 2 for a new
+    observation X. Integrating theta out of
+
+        f(x | theta) proportional to x^2 theta^(3/2) exp(-theta x^2 / 2)
+
+    against the Gamma(alpha, beta) distribution gives
+
+        f(y) proportional to y^(1/2) (beta + y)^(-(alpha + 3/2))
+
+    which is a BetaPrime(3/2, alpha, scale=beta). Matching the BetaPrime
+    kernel y^(a - 1) (lam + y)^(-(a + b)) to the density above gives
+    b = alpha, not alpha + 1.
+
+    Args:
+        distribution: Gamma distribution
+
+    Returns:
+        BetaPrime distribution related to predictive
+
+    """
+    return BetaPrime(alpha=1.5, beta=distribution.alpha, lam=distribution.beta)

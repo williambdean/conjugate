@@ -41,6 +41,7 @@ from conjugate.models import (
     binomial_beta,
     exponential_gamma,
     exponential_gamma_predictive,
+    frechet_known_shape,
     gamma,
     gamma_known_rate,
     gamma_known_shape,
@@ -588,6 +589,72 @@ def test_nakagami_known_shape_matches_direct_integration() -> None:
             posterior.dist.pdf(omega),
             direct_pdf,
             rtol=1e-7,
+        )
+
+
+def test_frechet_known_shape() -> None:
+    data = np.array([0.5, 1.2, 2.0, 0.7, 1.9])
+
+    n = len(data)
+    alpha = 2.0
+    x_inverse_alpha_total = (data**-alpha).sum()
+
+    prior = Gamma(2, 3)
+    posterior = frechet_known_shape(
+        n=n,
+        x_inverse_alpha_total=x_inverse_alpha_total,
+        alpha=alpha,
+        prior=prior,
+    )
+
+    assert isinstance(posterior, Gamma)
+    assert posterior == Gamma(alpha=2 + n, beta=3 + x_inverse_alpha_total)
+
+
+def test_frechet_known_shape_matches_direct_integration() -> None:
+    from scipy.integrate import quad
+
+    data = np.array([0.5, 1.2, 2.0, 0.7, 1.9])
+
+    n = len(data)
+    alpha = 2.0
+    x_inverse_alpha_total = (data**-alpha).sum()
+
+    prior = Gamma(2, 3)
+    posterior = frechet_known_shape(
+        n=n,
+        x_inverse_alpha_total=x_inverse_alpha_total,
+        alpha=alpha,
+        prior=prior,
+    )
+
+    def likelihood(lam: np.ndarray) -> np.ndarray:
+        # Frechet likelihood with known shape up to a constant
+        return lam**n * np.exp(-lam * x_inverse_alpha_total)
+
+    def unnormalized_pdf(lam: float) -> float:
+        return prior.dist.pdf(lam) * likelihood(lam)
+
+    normalizing_constant, _ = quad(unnormalized_pdf, 0, np.inf)
+
+    for lam in (0.5, 1.0, 2.0, 5.0):
+        direct_pdf = unnormalized_pdf(lam) / normalizing_constant
+        assert np.isclose(
+            posterior.dist.pdf(lam),
+            direct_pdf,
+            rtol=1e-7,
+        )
+
+
+def test_frechet_known_shape_wrong_prior_type_raises() -> None:
+    prior = InverseGamma(1, 1)
+    match = "Expected prior to be of type 'Gamma', got 'InverseGamma' instead."
+    with pytest.raises(ValueError, match=match):
+        frechet_known_shape(
+            n=1,
+            x_inverse_alpha_total=1,
+            alpha=2.0,
+            prior=prior,
         )
 
 

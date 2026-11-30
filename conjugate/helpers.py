@@ -1131,3 +1131,42 @@ def multivariate_normal_known_mean_inputs(X: NUMERIC, mu: NUMERIC) -> dict:
         Dict with keys 'X' and 'mu'
     """
     return {"X": X, "mu": mu}
+
+
+# =============================================================================
+# Frechet with Known Shape (x_inverse_alpha_total, n)
+# Models: frechet_known_shape
+# =============================================================================
+
+
+def frechet_known_shape_inputs(
+    x: NUMERIC,
+    alpha: NUMERIC,
+    *,
+    sum_fn: Callable | None = None,
+    len_fn: Callable | None = None,
+    power_fn: Callable | None = None,
+) -> dict:
+    """Extract sufficient statistics for frechet_known_shape model.
+
+    Args:
+        x: Observations (array-like or scalar), must be positive
+        alpha: Known shape parameter
+        sum_fn: Function to sum elements, defaults to np.sum
+        len_fn: Function to count elements, defaults to size via np.atleast_1d
+        power_fn: Function for element-wise power, defaults to np.power
+
+    Returns:
+        Dict with keys 'x_inverse_alpha_total' and 'n'
+    """
+    if sum_fn is None:
+        sum_fn = _default_sum
+    if len_fn is None:
+        len_fn = _default_len
+    if power_fn is None:
+        power_fn = _default_power
+
+    return {
+        "x_inverse_alpha_total": sum_fn(power_fn(x, -alpha)),
+        "n": len_fn(x),
+    }

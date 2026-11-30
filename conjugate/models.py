@@ -15,6 +15,7 @@
 
 - Beta
 - Exponential
+- Frechet
 - Gamma
 - Inverse Gamma
 - Inverse Gaussian
@@ -60,6 +61,7 @@ from conjugate.distributions import (
     Dirichlet,
     DirichletMultinomial,
     Exponential,
+    Frechet,
     Gamma,
     GammaKnownRateProportional,
     GammaProportional,
@@ -2311,6 +2313,82 @@ def weibull_inverse_gamma_known_shape(
     beta_post = prior.beta + x_beta_total
 
     return InverseGamma(alpha=alpha_post, beta=beta_post)
+
+
+@add_associated_likelihood(Frechet)
+@validate_prior_type
+def frechet_known_shape(
+    *,
+    n: NUMERIC,
+    x_inverse_alpha_total: NUMERIC,
+    alpha: NUMERIC,
+    prior: Gamma,
+) -> Gamma:
+    """Posterior distribution for a Frechet likelihood with a known shape and a gamma prior on the scale.
+
+    The Frechet (inverse Weibull) likelihood with known shape alpha and
+    unknown scale lam is
+
+    ```python
+    L(lam) proportional to lam ** n * exp(-lam * sum(x ** (-alpha)))
+    ```
+
+    so a Gamma prior on lam is conjugate.
+
+    The predictive distribution has no closed form here, but the
+    two-stage workflow applies directly: with `E ~ Exponential(1)` and
+    `lam` drawn from the posterior, the outcome is
+    `X = (lam / E) ** (1 / alpha)`.
+
+    Args:
+        n: total number of samples
+        x_inverse_alpha_total: sum of all x^(-alpha)
+        alpha: known shape parameter
+        prior: Gamma prior on the scale lam
+
+    Returns:
+        Gamma posterior distribution on the scale lam
+
+    Examples:
+        Constructed example
+
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import Frechet, Gamma
+        from conjugate.models import frechet_known_shape
+
+        unknown_lam = 1.5
+        known_alpha = 2.0
+        true = Frechet(alpha=known_alpha, lam=unknown_lam)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = Gamma(2, 1)
+
+        posterior = frechet_known_shape(
+            n=n_samples,
+            x_inverse_alpha_total=(data**-known_alpha).sum(),
+            alpha=known_alpha,
+            prior=prior,
+        )
+
+        bound = 4
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, bound).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, bound).plot_pdf(ax=ax, label="prior")
+        ax.axvline(unknown_lam, color="black", linestyle="--", label="true lam")
+        ax.legend()
+        ```
+
+    """
+    alpha_post = prior.alpha + n
+    beta_post = prior.beta + x_inverse_alpha_total
+
+    return Gamma(alpha=alpha_post, beta=beta_post)
 
 
 @add_associated_likelihood(InverseGaussian)

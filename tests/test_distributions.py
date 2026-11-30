@@ -318,6 +318,26 @@ def test_compound_gamma(a, b, q, size) -> None:
     assert dist.dist.rvs(size=size).shape == size
 
 
+@pytest.mark.parametrize(
+    "alpha, beta, lam, size",
+    [
+        (1, 1, 1, (10,)),
+        (np.array([1, 2, 3]), 1, 1, (10, 3)),
+        (1, np.array([1, 2, 3]), 1, (10, 3)),
+        # Check for broadcasting
+        (
+            np.array([1, 2, 3]),
+            np.array([1, 2])[:, None],
+            np.array([1, 2, 3]),
+            (10, 2, 3),
+        ),
+    ],
+)
+def test_beta_prime_rvs(alpha, beta, lam, size) -> None:
+    dist = BetaPrime(alpha=alpha, beta=beta, lam=lam)
+    assert dist.dist.rvs(size=size).shape == size
+
+
 def test_beta_prime_log_pdf_matches_closed_form() -> None:
     alpha, beta, lam = 2.5, 3.7, 4.2
     beta_prime = BetaPrime(alpha=alpha, beta=beta, lam=lam)

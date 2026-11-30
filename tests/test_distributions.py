@@ -30,6 +30,7 @@ from conjugate.distributions import (
     NormalWishart,
     Pareto,
     Poisson,
+    Rayleigh,
     ScaledInverseChiSquared,
     StudentT,
     Uniform,
@@ -369,6 +370,17 @@ def test_beta_prime_with_alpha_one_is_lomax() -> None:
     np.testing.assert_allclose(beta_prime.dist.logpdf(x), lomax.dist.logpdf(x))
 
 
+def test_rayleigh() -> None:
+    sigma = 2.0
+    rayleigh = Rayleigh(sigma=sigma)
+
+    x = np.linspace(0.01, 10, 50)
+    expected = (x / sigma**2) * np.exp(-(x**2) / (2 * sigma**2))
+    np.testing.assert_allclose(rayleigh.dist.pdf(x), expected)
+
+    np.testing.assert_allclose(rayleigh.dist.mean(), sigma * np.sqrt(np.pi / 2))
+
+
 def test_beta_prime_default_scale_is_standard() -> None:
     beta_prime = BetaPrime(alpha=2.5, beta=3.5)
 
@@ -432,6 +444,7 @@ def test_plot_pmf(dist) -> None:
         Normal(mu=0, sigma=1),
         Exponential(lam=1),
         Weibull(beta=1, theta=1),
+        Rayleigh(sigma=1),
     ],
 )
 def test_plot_pdf(dist) -> None:

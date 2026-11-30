@@ -47,6 +47,7 @@ nav:
       - Models: models.md
       - Distributions: distributions.md
       - Helpers: helpers.md
+      - Approximations: approximations.md
       - Mixins: mixins.md
   - Examples:
       - Case Studies:

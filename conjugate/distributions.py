@@ -41,7 +41,7 @@ from typing import Any
 
 import numpy as np
 from scipy import stats
-from scipy.special import gammaln, i0
+from scipy.special import gamma, gammaln, hyperu, i0
 
 from conjugate._typing import NUMERIC, Natural, PositiveReal, Probability, Real
 from conjugate.plot import (
@@ -1470,3 +1470,287 @@ class Weibull(ContinuousPlotDistMixin, SliceMixin):
         k = self.beta
         lam = self.theta ** (1 / self.beta)
         return stats.weibull_min(c=k, scale=lam)
+
+
+@dataclass
+class InverseGaussian(ContinuousPlotDistMixin, SliceMixin):
+    """Inverse Gaussian distribution.
+
+    Parameterized by the mean and the shape, the probability density function
+    is
+
+        f(x | mu, lam) = sqrt(lam / (2 pi x^3)) exp(-lam (x - mu)^2 / (2 mu^2 x))
+
+    Note:
+        `scipy.stats.invgauss` uses a standard form where the mean is
+        `mu * scale`, so the mean is passed as `mu / lam` with `scale=lam`.
+
+    Args:
+        mu: mean of the distribution
+        lam: shape parameter
+
+    Example:
+        ```python
+        import matplotlib.pyplot as plt
+        import numpy as np
+
+        from conjugate.distributions import InverseGaussian
+
+        mu = np.array([1.0, 2.0, 4.0])
+        lam = 2.0
+
+        distribution = InverseGaussian(mu=mu, lam=lam)
+        ax = distribution.set_bounds(0, 10).plot_pdf(label=["mu=1", "mu=2", "mu=4"])
+        ax.legend()
+        ```
+        <!--
+        plt.savefig("plot-check.png")
+        plt.close()
+        -->
+
+    """
+
+    mu: PositiveReal
+    lam: PositiveReal
+
+    @property
+    def dist(self):
+        return stats.invgauss(mu=self.mu / self.lam, scale=self.lam)
+
+
+@dataclass
+class Levy(ContinuousPlotDistMixin, SliceMixin):
+    """Levy distribution.
+
+    A stable distribution with support above the location parameter mu.
+    It can be seen as a scaled inverse-chi-square distribution.
+
+    <a href=https://en.wikipedia.org/wiki/L%C3%A9vy_distribution>Levy Distribution</a>
+    <a href=https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.levy.html>Scipy Docmentation</a>
+
+    Args:
+        mu: location parameter
+        c: scale parameter
+
+    """
+
+    mu: Real
+    c: PositiveReal
+
+    @property
+    def dist(self):
+        return stats.levy(loc=self.mu, scale=self.c)
+
+
+@dataclass
+class Rayleigh(ContinuousPlotDistMixin, SliceMixin):
+    """Rayleigh distribution.
+
+    <a href=https://en.wikipedia.org/wiki/Rayleigh_distribution>Rayleigh Distribution</a>
+    <a href=https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.rayleigh.html>Scipy Docmentation</a>
+
+    Args:
+        sigma: scale parameter
+
+    """
+
+    sigma: PositiveReal
+
+    @property
+    def dist(self):
+        return stats.rayleigh(scale=self.sigma)
+
+
+@dataclass
+class Nakagami(ContinuousPlotDistMixin, SliceMixin):
+    """Nakagami distribution.
+
+    <a href=https://en.wikipedia.org/wiki/Nakagami_distribution>Nakagami Distribution</a>
+    <a href=https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.nakagami.html>Scipy Docmentation</a>
+
+    Args:
+        m: shape parameter, at least 0.5
+        omega: spread parameter
+
+    Example:
+        ```python
+        import matplotlib.pyplot as plt
+        import numpy as np
+
+        from conjugate.distributions import Nakagami
+
+        m = np.array([0.5, 1.0, 2.0])
+        omega = 1
+
+        distribution = Nakagami(m=m, omega=omega)
+        ax = distribution.set_bounds(0, 2.5).plot_pdf(
+            label=["m=0.5", "m=1.0", "m=2.0"],
+        )
+        ax.legend()
+        ```
+
+    """
+
+    m: PositiveReal
+    omega: PositiveReal
+
+    @property
+    def dist(self):
+        # scipy uses a scale on x, so the spread parameter omega with
+        # E[x^2] = omega corresponds to scale = sqrt(omega)
+        return stats.nakagami(self.m, scale=self.omega**0.5)
+
+
+@dataclass
+class MaxwellBoltzmann(ContinuousPlotDistMixin, SliceMixin):
+    """Maxwell-Boltzmann distribution.
+
+    Distribution of the speed of molecules in an idealized gas, also
+    known as the Maxwell distribution. scipy wraps it as `maxwell`.
+
+    With theta = 1 / alpha^2, the likelihood is
+
+        L(theta) proportional to theta^(3n / 2) exp(-theta * sum(x_i^2) / 2)
+
+    which makes a Gamma prior on theta conjugate; see
+    `maxwell_gamma` in `conjugate.models`.
+
+    Args:
+        alpha: scale parameter
+
+    """
+
+    alpha: PositiveReal
+
+    @property
+    def dist(self):
+        return stats.maxwell(scale=self.alpha)
+
+
+class _weighted_gamma_gen(stats.rv_continuous):
+    """Kummer U based generator behind the WeightedGamma class."""
+
+    def _argcheck(self, p, alpha, beta):
+        return (p > 0) & (alpha > 0) & (beta >= 0)
+
+    def _pdf(self, x, p, alpha, beta):
+        z = 1 / alpha
+        normalizing_constant = gamma(p) * hyperu(p, p + 1 - beta, z)
+        return (
+            x ** (p - 1)
+            * np.exp(-x / alpha)
+            * (1 + x) ** (-beta)
+            / normalizing_constant
+        )
+
+
+class _lindley_gen(stats.rv_continuous):
+    """Custom generator behind the Lindley class."""
+
+    def _argcheck(self, theta):
+        return theta > 0
+
+    def _pdf(self, x, theta):
+        return theta**2 / (1 + theta) * (1 + x) * np.exp(-theta * x)
+
+    def _cdf(self, x, theta):
+        return 1 - (1 + theta + theta * x) / (1 + theta) * np.exp(-theta * x)
+
+
+class _unit_lindley_gen(stats.rv_continuous):
+    """Custom generator behind the UnitLindley class."""
+
+    def _argcheck(self, theta):
+        return theta > 0
+
+    def _pdf(self, x, theta):
+        exponential_term = np.exp(-theta * x / (1 - x))
+        return theta**2 / (1 + theta) * (1 - x) ** (-3) * exponential_term
+
+    def _cdf(self, x, theta):
+        return 1 - (1 + theta - x) / ((1 - x) * (1 + theta)) * np.exp(
+            -theta * x / (1 - x)
+        )
+
+
+_weighted_gamma_dist = _weighted_gamma_gen(name="weighted_gamma", a=0.0)
+_lindley_dist = _lindley_gen(name="lindley", a=0.0)
+_unit_lindley_dist = _unit_lindley_gen(name="unit_lindley", a=0.0, b=1.0)
+
+
+@dataclass
+class WeightedGamma(ContinuousPlotDistMixin, SliceMixin):
+    """Weighted gamma distribution.
+
+    A three parameter extension of the gamma distribution with
+    density proportional to
+
+    `theta^(p - 1) exp(-theta / alpha) (1 + theta)^(-beta)`
+
+    where `U` is the Kummer confluent hypergeometric function
+    (`scipy.special.hyperu`). The beta = 0 case reduces to the plain
+    Gamma distribution with shape `p` and scale `alpha`.
+
+    Serves as the conjugate prior for the Lindley and unit Lindley
+    likelihoods.
+
+    Args:
+        alpha: scale-like parameter, behaves like the gamma scale
+        beta: tail damping exponent on (1 + theta)
+        p: shape-like parameter, behaves like the gamma shape
+
+    """
+
+    alpha: PositiveReal
+    beta: NUMERIC
+    p: PositiveReal
+
+    @property
+    def dist(self):
+        return _weighted_gamma_dist(self.p, self.alpha, self.beta)
+
+
+@dataclass
+class Lindley(ContinuousPlotDistMixin, SliceMixin):
+    """Lindley distribution.
+
+    A one parameter lifetime distribution on [0, inf) with
+    density `theta^2 / (1 + theta) * (1 + x) * exp(-theta * x)`.
+
+    It is a mixture of an Exponential(theta) and an Erlang(2, theta)
+    with weights theta / (1 + theta) and 1 / (1 + theta), giving a
+    one parameter alternative to exponential and gamma likelihoods with
+    decreasing hazard.
+
+    Args:
+        theta: rate-like parameter
+
+    """
+
+    theta: PositiveReal
+
+    @property
+    def dist(self):
+        return _lindley_dist(self.theta)
+
+
+@dataclass
+class UnitLindley(ContinuousPlotDistMixin, SliceMixin):
+    """Unit Lindley distribution.
+
+    A one parameter distribution on (0, 1) obtained by transforming a
+    Lindley(theta) variate y with x = y / (1 + y). Density
+    `theta^2 / (1 + theta) * (1 - x)^(-3) exp(-theta x / (1 - x))`.
+
+    Useful for (0, 1) support data beyond the beta family.
+
+    Args:
+        theta: rate-like parameter
+
+    """
+
+    theta: PositiveReal
+
+    @property
+    def dist(self):
+        return _unit_lindley_dist(self.theta)

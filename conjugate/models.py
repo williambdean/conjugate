@@ -17,11 +17,19 @@
 - Exponential
 - Gamma
 - Inverse Gamma
+- Inverse Gaussian
+- Levy
 - Linear Regression (Normal)
+- Lindley
+- Unit Lindley
+- Weighted Gamma
 - Log Normal
+- Maxwell-Boltzmann
+- Nakagami
 - Multivariate Normal
 - Normal
 - Pareto
+- Rayleigh
 - Uniform
 - Von Mises
 - Weibull
@@ -45,6 +53,7 @@ from conjugate.distributions import (
     BetaBinomial,
     BetaGeometric,
     BetaNegativeBinomial,
+    BetaPrime,
     BetaProportional,
     Binomial,
     CompoundGamma,
@@ -57,12 +66,17 @@ from conjugate.distributions import (
     Geometric,
     Hypergeometric,
     InverseGamma,
+    InverseGaussian,
     InverseWishart,
+    Levy,
+    Lindley,
     LogNormal,
     Lomax,
+    MaxwellBoltzmann,
     Multinomial,
     MultivariateNormal,
     MultivariateStudentT,
+    Nakagami,
     NegativeBinomial,
     Normal,
     NormalGamma,
@@ -70,13 +84,16 @@ from conjugate.distributions import (
     NormalInverseWishart,
     Pareto,
     Poisson,
+    Rayleigh,
     ScaledInverseChiSquared,
     StudentT,
     Uniform,
+    UnitLindley,
     VonMises,
     VonMisesKnownConcentration,
     VonMisesKnownDirectionProportional,
     Weibull,
+    WeightedGamma,
 )
 
 
@@ -278,6 +295,55 @@ def bernoulli_beta_predictive(*, distribution: Beta) -> BetaBinomial:
 
     """
     return binomial_beta_predictive(n=1, distribution=distribution)
+
+
+@add_associated_likelihood(Bernoulli)
+@validate_prior_type
+def bernoulli_beta_prime(*, x: NUMERIC, prior: BetaPrime) -> BetaPrime:
+    """Posterior for a bernoulli likelihood with a beta prime prior.
+
+    The bernoulli likelihood parameterized in odds lam = p / (1 - p) is
+    conjugate to a beta prime prior. This is the same conjugate update
+    as `bernoulli_beta`, just expressed in odds coordinates: a
+    BetaPrime(alpha, beta) prior with n1 successes and n0 failures
+    gives a BetaPrime(alpha + n1, beta + n0) posterior.
+
+    No predictive function is provided here. The posterior predictive
+    in odds space is not a standard named distribution, so the
+    predictive path runs through transforming the posterior to
+    probability space: if lam ~ BetaPrime(alpha, beta) then
+    p = lam / (1 + lam) ~ Beta(alpha, beta), and `bernoulli_beta_predictive`
+    applies from there.
+
+    Args:
+        x: successes from a single trial
+        prior: BetaPrime distribution prior on the odds
+
+    Returns:
+        BetaPrime distribution posterior on the odds
+
+    Examples:
+       Information gain from a single coin flip in odds space
+
+        ```python
+        from conjugate.distributions import BetaPrime
+        from conjugate.models import bernoulli_beta_prime
+
+        prior = BetaPrime(1, 1)
+
+        # Positive outcome
+        x = 1
+        posterior = bernoulli_beta_prime(x=x, prior=prior)
+
+        posterior.dist.ppf([0.025, 0.975])
+        # array([ 0.18780911, 78.49683532])
+        ```
+
+    """
+    alpha_post = prior.alpha + x
+    beta_post = prior.beta + (1 - x)
+
+    return BetaPrime(alpha=alpha_post, beta=beta_post)
 
 
 @add_associated_likelihood(NegativeBinomial)
@@ -2245,3 +2311,591 @@ def weibull_inverse_gamma_known_shape(
     beta_post = prior.beta + x_beta_total
 
     return InverseGamma(alpha=alpha_post, beta=beta_post)
+
+
+@add_associated_likelihood(InverseGaussian)
+@validate_prior_type
+def inverse_gaussian_known_shape(
+    *,
+    x_total: NUMERIC,
+    n: NUMERIC,
+    lam: NUMERIC,
+    prior: Normal,
+) -> Normal:
+    """Posterior distribution for an inverse gaussian likelihood with a known shape and a normal prior on the reciprocal mean.
+
+    The likelihood is parameterized with `phi = 1 / m` where `m` is the mean
+    of the inverse gaussian
+
+        f(x | phi, lam) = sqrt(lam / (2 pi x^3)) exp(-lam / (2 x) (x phi - 1)^2)
+
+    which leads to a likelihood proportional to
+
+        exp(-lam / 2 (phi^2 x_total - 2 phi n))
+
+    A normal prior on `phi` is then conjugate.
+
+    Args:
+        x_total: sum of all outcomes
+        n: total number of samples in x_total
+        lam: known shape parameter
+        prior: Normal prior for the reciprocal mean `phi = 1 / m`
+
+    Returns:
+        Normal posterior distribution for the reciprocal mean
+
+    Examples:
+        Constructed example
+
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import InverseGaussian, Normal
+        from conjugate.models import inverse_gaussian_known_shape
+
+        true_phi = 0.5
+        known_lam = 2.5
+        true = InverseGaussian(mu=1 / true_phi, lam=known_lam)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = Normal(0.5, 1)
+
+        posterior = inverse_gaussian_known_shape(
+            n=n_samples,
+            x_total=data.sum(),
+            lam=known_lam,
+            prior=prior,
+        )
+
+        bound = 1.5
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, bound).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, bound).plot_pdf(ax=ax, label="prior")
+        ax.axvline(true_phi, color="black", linestyle="--", label="true phi")
+        ax.legend()
+        ```
+        <!--
+        plt.savefig("./docs/images/docstrings/inverse_gaussian_known_shape.png")
+        plt.close()
+        -->
+
+        ![inverse_gaussian_known_shape](./images/docstrings/inverse_gaussian_known_shape.png)
+
+    """
+    prior_precision = 1 / prior.sigma**2
+
+    precision_post = prior_precision + lam * x_total
+    mu_post = (lam * n + prior_precision * prior.mu) / precision_post
+
+    return Normal(mu=mu_post, sigma=precision_post**-0.5)
+
+
+def get_rayleigh_gamma_posterior_params(
+    *,
+    alpha: NUMERIC,
+    beta: NUMERIC,
+    x2_total: NUMERIC,
+    n: NUMERIC,
+) -> tuple[NUMERIC, NUMERIC]:
+    alpha_post = alpha + n
+    beta_post = beta + (x2_total / 2)
+
+    return alpha_post, beta_post
+
+
+@add_associated_likelihood(Rayleigh)
+@validate_prior_type
+def rayleigh_gamma(*, n: NUMERIC, x2_total: NUMERIC, prior: Gamma) -> Gamma:
+    """Posterior distribution for a Rayleigh likelihood with a gamma prior.
+
+    The scale parameter sigma of the Rayleigh likelihood is unknown and a
+    Gamma prior is placed on theta = 1 / sigma^2.
+
+    Args:
+        n: total number of samples
+        x2_total: sum of all outcomes squared
+        prior: Gamma prior
+
+    Returns:
+        Gamma posterior distribution
+
+    Examples:
+        Constructed example
+
+        ```python
+        from conjugate.distributions import Rayleigh, Gamma
+        from conjugate.models import rayleigh_gamma, rayleigh_gamma_predictive
+
+        true = Rayleigh(sigma=1)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = Gamma(1, 1)
+
+        posterior = rayleigh_gamma(n=n_samples, x2_total=(data**2).sum(), prior=prior)
+
+        posterior_predictive = rayleigh_gamma_predictive(distribution=posterior)
+        ```
+    """
+
+    alpha_post, beta_post = get_rayleigh_gamma_posterior_params(
+        alpha=prior.alpha, beta=prior.beta, x2_total=x2_total, n=n
+    )
+
+    return Gamma(alpha=alpha_post, beta=beta_post)
+
+
+@add_associated_likelihood(Rayleigh)
+@validate_distribution_type
+def rayleigh_gamma_predictive(*, distribution: Gamma) -> Lomax:
+    """Predictive distribution for a Rayleigh likelihood with a gamma distribution
+
+    The returned Lomax distribution is for the transformed outcome
+    Y = X^2 / 2, which follows a Lomax distribution. The predictive
+    distribution of X itself is the square root of 2 times this distribution.
+
+    Args:
+        distribution: Gamma distribution
+
+    Returns:
+        Lomax distribution related to predictive for Y = X^2 / 2
+
+    Examples:
+        Constructed example
+
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import Rayleigh, Gamma
+        from conjugate.models import rayleigh_gamma, rayleigh_gamma_predictive
+
+        true = Rayleigh(sigma=1)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = Gamma(1, 1)
+
+        posterior = rayleigh_gamma(n=n_samples, x2_total=(data**2).sum(), prior=prior)
+
+        prior_predictive = rayleigh_gamma_predictive(distribution=prior)
+        posterior_predictive = rayleigh_gamma_predictive(distribution=posterior)
+
+        ax = plt.subplot(111)
+        prior_predictive.set_bounds(0, 2.5).plot_pdf(ax=ax, label="prior predictive")
+        posterior_predictive.set_bounds(0, 2.5).plot_pdf(
+            ax=ax, label="posterior predictive"
+        )
+        ax.set_xlabel("x^2 / 2")
+        ax.legend()
+        ```
+    """
+    return Lomax(alpha=distribution.alpha, lam=distribution.beta)
+
+
+@add_associated_likelihood(Levy)
+@validate_prior_type
+def levy_gamma(
+    *,
+    reciprocal_x_total: NUMERIC,
+    n: NUMERIC,
+    prior: Gamma,
+) -> Gamma:
+    """Levy likelihood with a known location and unknown scale.
+
+    The scale c has a Gamma prior and the location mu is assumed to be
+    known, so the outcomes must all be greater than mu.
+
+    Args:
+        reciprocal_x_total: sum of the reciprocals of the deviations
+            of all outcomes from the known location
+        n: total number of samples in reciprocal_x_total
+        prior: Gamma prior on the scale
+
+    Returns:
+        Gamma posterior distribution
+
+    Example:
+        Constructed example
+
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.models import levy_gamma
+
+        mu_known = 1
+        data = np.array([2.0, 2.5, 4.0, 7.0])
+
+        prior = Gamma(2, 1)
+
+        posterior = levy_gamma(
+            n=len(data),
+            reciprocal_x_total=(1 / (data - mu_known)).sum(),
+            prior=prior,
+        )
+
+        bound = 5
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, bound).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, bound).plot_pdf(ax=ax, label="prior")
+        ax.legend()
+        ```
+
+    """
+    alpha_post = prior.alpha + n / 2
+    beta_post = prior.beta + reciprocal_x_total / 2
+
+    return Gamma(alpha=alpha_post, beta=beta_post)
+
+
+@add_associated_likelihood(Nakagami)
+@validate_prior_type
+def nakagami_known_shape(
+    *,
+    x2_total: NUMERIC,
+    n: NUMERIC,
+    m: NUMERIC,
+    prior: InverseGamma,
+) -> InverseGamma:
+    """Posterior distribution for a Nakagami likelihood with known shape.
+
+    The shape parameter m is known and there is an inverse gamma prior on the
+    spread parameter omega. The Nakagami likelihood for omega is
+
+    ```python
+    L(omega) proportional to omega ** (-m * n) * exp(-m * x2_total / omega)
+    ```
+
+    so an InverseGamma prior is conjugate.
+
+    Args:
+        x2_total: sum of all squared outcomes
+        n: total number of samples in x2_total
+        m: known shape parameter, at least 0.5
+        prior: InverseGamma prior for omega
+
+    Returns:
+        InverseGamma posterior distribution for omega
+
+    Example:
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import InverseGamma, Nakagami
+        from conjugate.models import nakagami_known_shape
+
+        unknown_omega = 2.0
+        known_m = 1.5
+        true = Nakagami(m=known_m, omega=unknown_omega)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = InverseGamma(2, 2)
+
+        posterior = nakagami_known_shape(
+            x2_total=(data**2).sum(),
+            n=n_samples,
+            m=known_m,
+            prior=prior,
+        )
+
+        bound = 5
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, bound).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, bound).plot_pdf(ax=ax, label="prior")
+        ax.axvline(unknown_omega, color="black", linestyle="--", label="true omega")
+        ax.legend()
+        ```
+
+    """
+    alpha_post = prior.alpha + m * n
+    beta_post = prior.beta + m * x2_total
+
+    return InverseGamma(alpha=alpha_post, beta=beta_post)
+
+
+@add_associated_likelihood(MaxwellBoltzmann)
+@validate_prior_type
+def maxwell_gamma(*, x2_total: NUMERIC, n: NUMERIC, prior: Gamma) -> Gamma:
+    """Posterior distribution for a Maxwell-Boltzmann likelihood, gamma prior.
+
+    With theta = 1 / alpha^2, the Maxwell-Boltzmann likelihood is
+
+        L(theta) proportional to theta^(3n / 2) exp(-theta * x2_total / 2)
+
+    so a Gamma prior on theta is conjugate and the posterior is
+    Gamma(alpha + 3n / 2, beta + x2_total / 2).
+
+    Reference: Dey, S., Dey, T., Maiti, S. S. (2013), "Bayesian inference
+    for Maxwell distribution under conjugate prior", Model Assisted
+    Statistics and Applications, doi:10.3233/mas-130249
+
+    Args:
+        x2_total: sum of all outcomes squared
+        n: total number of samples in x2_total
+        prior: Gamma prior on theta = 1 / alpha^2
+
+    Returns:
+        Gamma posterior distribution
+
+    Examples:
+        Constructed example
+
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import Gamma, MaxwellBoltzmann
+        from conjugate.helpers import maxwell_gamma_inputs
+        from conjugate.models import maxwell_gamma
+
+        true = MaxwellBoltzmann(alpha=2)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = Gamma(2, 1)
+
+        posterior = maxwell_gamma(**maxwell_gamma_inputs(data), prior=prior)
+
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, 2.5).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, 2.5).plot_pdf(ax=ax, label="prior")
+        true_theta = 1 / true.alpha**2
+        ax.axvline(true_theta, color="black", linestyle="--", label="theta")
+        ax.legend()
+        ```
+
+    """
+    alpha_post = prior.alpha + 1.5 * n
+    beta_post = prior.beta + x2_total / 2
+
+    return Gamma(alpha=alpha_post, beta=beta_post)
+
+
+@add_associated_likelihood(MaxwellBoltzmann)
+@validate_distribution_type
+def maxwell_gamma_predictive(*, distribution: Gamma) -> BetaPrime:
+    """Predictive distribution for a Maxwell-Boltzmann likelihood, gamma prior.
+
+    Returns the predictive distribution of Y = X^2 / 2 for a new
+    observation X. Integrating theta out of
+
+        f(x | theta) proportional to x^2 theta^(3/2) exp(-theta x^2 / 2)
+
+    against the Gamma(alpha, beta) distribution gives
+
+        f(y) proportional to y^(1/2) (beta + y)^(-(alpha + 3/2))
+
+    which is a BetaPrime(3/2, alpha, scale=beta). Matching the BetaPrime
+    kernel y^(a - 1) (lam + y)^(-(a + b)) to the density above gives
+    b = alpha, not alpha + 1.
+
+    Args:
+        distribution: Gamma distribution
+
+    Returns:
+        BetaPrime distribution related to predictive
+
+    """
+    return BetaPrime(alpha=1.5, beta=distribution.alpha, lam=distribution.beta)
+
+
+def get_lindley_weighted_gamma_posterior_params(
+    *,
+    alpha: NUMERIC,
+    beta: NUMERIC,
+    p: NUMERIC,
+    x_total: NUMERIC,
+    n: NUMERIC,
+) -> tuple[NUMERIC, NUMERIC, NUMERIC]:
+    """Posterior parameters for a weighted gamma conjugate update.
+
+    The Lindley kernel over n observations is
+    `theta^(2n) (1 + theta)^(-n) exp(-theta * x_total)`, which pairs
+    with the weighted gamma kernel
+    `theta^(p - 1) exp(-theta / alpha) (1 + theta)^(-beta)`.
+
+    Args:
+        alpha: scale-like parameter of the weighted gamma prior
+        beta: tail damping exponent of the weighted gamma prior
+        p: shape-like parameter of the weighted gamma prior
+        x_total: sum of all outcomes
+        n: total number of samples in x_total
+
+    Returns:
+        Tuple of posterior alpha, beta, and p parameters
+
+    """
+    alpha_post = alpha / (1 + alpha * x_total)
+    beta_post = beta + n
+    p_post = p + 2 * n
+
+    return alpha_post, beta_post, p_post
+
+
+@add_associated_likelihood(Lindley)
+@validate_prior_type
+def lindley_weighted_gamma(
+    *,
+    x_total: NUMERIC,
+    n: NUMERIC,
+    prior: WeightedGamma,
+) -> WeightedGamma:
+    """Lindley likelihood with a weighted gamma prior.
+
+    The Lindley distribution has density
+
+    `theta^2 / (1 + theta) * (1 + x) * exp(-theta * x)`
+
+    so the kernel over n observations is
+    `theta^(2n) (1 + theta)^(-n) exp(-theta * x_total)`.
+
+    A plain gamma prior is only semi-conjugate here: with beta = 0 the
+    posterior still leaves the gamma family, so the weighted gamma is
+    the right foundation.
+
+    Args:
+        x_total: sum of all outcomes
+        n: total number of samples in x_total
+        prior: WeightedGamma prior
+
+    Returns:
+        WeightedGamma posterior distribution
+
+    Examples:
+        Constructed example
+
+        ```python
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import Lindley, WeightedGamma
+        from conjugate.models import lindley_weighted_gamma
+
+        true = Lindley(theta=2)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = WeightedGamma(alpha=1, beta=2, p=3)
+
+        posterior = lindley_weighted_gamma(
+            n=n_samples,
+            x_total=data.sum(),
+            prior=prior,
+        )
+
+        bound = 5
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, bound).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, bound).plot_pdf(ax=ax, label="prior")
+        ax.axvline(2, color="black", linestyle="--", label="true theta")
+        ax.legend()
+        ```
+
+        <!--
+        plt.savefig("./docs/images/docstrings/lindley_weighted_gamma.png")
+        plt.close()
+        -->
+
+        ![lindley_weighted_gamma](./images/docstrings/lindley_weighted_gamma.png)
+
+    """
+    alpha_post, beta_post, p_post = get_lindley_weighted_gamma_posterior_params(
+        alpha=prior.alpha,
+        beta=prior.beta,
+        p=prior.p,
+        x_total=x_total,
+        n=n,
+    )
+
+    return WeightedGamma(alpha=alpha_post, beta=beta_post, p=p_post)
+
+
+@add_associated_likelihood(UnitLindley)
+@validate_prior_type
+def unit_lindley_weighted_gamma(
+    *,
+    t_total: NUMERIC,
+    n: NUMERIC,
+    prior: WeightedGamma,
+) -> WeightedGamma:
+    """Unit Lindley likelihood with a weighted gamma prior.
+
+    The unit Lindley distribution has density on (0, 1)
+
+    `theta^2 / (1 + theta) * (1 - x)^(-3) exp(-theta x / (1 - x))`
+
+    so with t = x / (1 - x) the kernel over n observations is
+    `theta^(2n) (1 + theta)^(-n) exp(-theta * t_total)`, the same
+    weighted gamma conjugacy as the Lindley likelihood.
+
+    Args:
+        t_total: sum of the transformed outcomes t = x / (1 - x)
+        n: total number of samples in t_total
+        prior: WeightedGamma prior
+
+    Returns:
+        WeightedGamma posterior distribution
+
+    Examples:
+        Constructed example
+
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import UnitLindley, WeightedGamma
+        from conjugate.models import unit_lindley_weighted_gamma
+
+        true = UnitLindley(theta=2)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+        data = data[data < 1]
+
+        t_total = np.sum(data / (1 - data))
+
+        prior = WeightedGamma(alpha=1, beta=2, p=3)
+
+        posterior = unit_lindley_weighted_gamma(
+            n=n_samples,
+            t_total=t_total,
+            prior=prior,
+        )
+
+        bound = 5
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, bound).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, bound).plot_pdf(ax=ax, label="prior")
+        ax.axvline(2, color="black", linestyle="--", label="true theta")
+        ax.legend()
+        ```
+
+        <!--
+        plt.savefig("./docs/images/docstrings/unit_lindley_weighted_gamma.png")
+        plt.close()
+        -->
+
+        ![unit_lindley_weighted_gamma](./images/docstrings/unit_lindley_weighted_gamma.png)
+
+    """
+    alpha_post = prior.alpha / (1 + prior.alpha * t_total)
+    beta_post = prior.beta + n
+    p_post = prior.p + 2 * n
+
+    return WeightedGamma(alpha=alpha_post, beta=beta_post, p=p_post)

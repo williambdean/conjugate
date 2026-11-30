@@ -91,7 +91,7 @@ for _ in range(total_samples):
 We can see that the group with the lowest wait time was actually exploited the most!
 
 ```python
-fig, axes = plt.subplots(ncols=2)
+fig, axes = plt.subplots(ncols=2, figsize=(14, 7.5))
 fig.suptitle("Thompson Sampling using conjugate-models")
 
 ax = axes[0]

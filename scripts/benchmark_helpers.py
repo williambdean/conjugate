@@ -52,8 +52,11 @@ def generate_test_data(size: int) -> dict[str, any]:
     }
 
 
-def run_benchmarks(sizes: list[int] = [100, 1000, 10000, 100000]) -> list[dict]:
+def run_benchmarks(sizes: list[int] | None = None) -> list[dict]:
     """Run comprehensive benchmarks across different data sizes."""
+    if sizes is None:
+        sizes = [100, 1000, 10000, 100000]
+
     results = []
 
     print("Running helper function performance benchmarks...")
@@ -95,7 +98,7 @@ def run_benchmarks(sizes: list[int] = [100, 1000, 10000, 100000]) -> list[dict]:
                     f"max: {result['max_time_ms']:5.2f} ms"
                 )
 
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001  # report and keep benchmarking
                 print(f"{name:35} | ERROR: {e}")
 
     return results
@@ -132,8 +135,8 @@ def analyze_scaling(results: list[dict]) -> None:
 
         # Calculate scaling factor
         if len(func_results) >= 2:
-            first = sorted(func_results, key=lambda x: x["data_size"])[0]
-            last = sorted(func_results, key=lambda x: x["data_size"])[-1]
+            first = min(func_results, key=lambda x: x["data_size"])
+            last = max(func_results, key=lambda x: x["data_size"])
 
             size_ratio = last["data_size"] / first["data_size"]
             time_ratio = last["mean_time_ms"] / first["mean_time_ms"]
@@ -194,7 +197,7 @@ def main():
     performance_summary(results)
 
     print(
-        f"\nBenchmark completed! Total functions tested: {len(set(r['function'] for r in results))}"
+        f"\nBenchmark completed! Total functions tested: {len({r['function'] for r in results})}"
     )
     print(
         f"Total data points processed: {sum(r['data_size'] * r['runs'] for r in results):,}"

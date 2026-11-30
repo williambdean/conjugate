@@ -964,6 +964,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#conjugate.distributions.Lindley" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lindley
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conjugate.distributions.LogNormal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1385,6 +1396,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#conjugate.distributions.UnitLindley" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UnitLindley
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conjugate.distributions.VectorizedDist" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1467,6 +1489,17 @@
     <span class="md-ellipsis">
       
         Weibull
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conjugate.distributions.WeightedGamma" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WeightedGamma
       
     </span>
   </a>
@@ -2729,6 +2762,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#conjugate.distributions.Lindley" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lindley
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conjugate.distributions.LogNormal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3150,6 +3194,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#conjugate.distributions.UnitLindley" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UnitLindley
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conjugate.distributions.VectorizedDist" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3232,6 +3287,17 @@
     <span class="md-ellipsis">
       
         Weibull
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conjugate.distributions.WeightedGamma" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WeightedGamma
       
     </span>
   </a>
@@ -7352,6 +7418,142 @@ It can be seen as a scaled inverse-chi-square distribution.</p>
 </span><span id="conjugate.distributions.Levy--source--__span-0-1540"><a id="conjugate.distributions.Levy--source--__codelineno-0-1540" name="conjugate.distributions.Levy--source--__codelineno-0-1540"></a>    <span class="nd">@property</span>
 </span><span id="conjugate.distributions.Levy--source--__span-0-1541"><a id="conjugate.distributions.Levy--source--__codelineno-0-1541" name="conjugate.distributions.Levy--source--__codelineno-0-1541"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">dist</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 </span><span id="conjugate.distributions.Levy--source--__span-0-1542"><a id="conjugate.distributions.Levy--source--__codelineno-0-1542" name="conjugate.distributions.Levy--source--__codelineno-0-1542"></a>        <span class="k">return</span> <span class="n">stats</span><span class="o">.</span><span class="n">levy</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">mu</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">c</span><span class="p">)</span>
+</span></code></pre></div></td></tr></table></div>
+              </details>
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="conjugate.distributions.Lindley" class="doc doc-heading">
+            <code>Lindley</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="ContinuousPlotDistMixin (conjugate.plot.ContinuousPlotDistMixin)" href="../mixins/#conjugate.plot.ContinuousPlotDistMixin">ContinuousPlotDistMixin</a></code>, <code><a class="autorefs autorefs-internal" title="SliceMixin (conjugate.slice.SliceMixin)" href="../mixins/#conjugate.slice.SliceMixin">SliceMixin</a></code></p>
+
+
+
+        <p>Lindley distribution.</p>
+<p>A one parameter lifetime distribution on [0, inf) with
+density <code>theta^2 / (1 + theta) * (1 + x) * exp(-theta * x)</code>.</p>
+<p>It is a mixture of an Exponential(theta) and an Erlang(2, theta)
+with weights theta / (1 + theta) and 1 / (1 + theta), giving a
+one parameter alternative to exponential and gamma likelihoods with
+decreasing hazard.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>theta</code>
+            </td>
+            <td>
+                  <code><span title="conjugate._typing.PositiveReal">PositiveReal</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>rate-like parameter</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+              <details class="mkdocstrings-source">
+                <summary>Source code in <code>conjugate/distributions.py</code></summary>
+                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1713">1713</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1714">1714</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1715">1715</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1716">1716</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1717">1717</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1718">1718</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1719">1719</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1720">1720</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1721">1721</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1722">1722</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1723">1723</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1724">1724</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1725">1725</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1726">1726</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1727">1727</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1728">1728</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1729">1729</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1730">1730</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1731">1731</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1732">1732</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1733">1733</a></span>
+<span class="normal"><a href="#conjugate.distributions.Lindley--source--__codelineno-0-1734">1734</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="conjugate.distributions.Lindley--source--__span-0-1713"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1713" name="conjugate.distributions.Lindley--source--__codelineno-0-1713"></a><span class="nd">@dataclass</span>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1714"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1714" name="conjugate.distributions.Lindley--source--__codelineno-0-1714"></a><span class="k">class</span><span class="w"> </span><span class="nc">Lindley</span><span class="p">(</span><span class="n">ContinuousPlotDistMixin</span><span class="p">,</span> <span class="n">SliceMixin</span><span class="p">):</span>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1715"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1715" name="conjugate.distributions.Lindley--source--__codelineno-0-1715"></a><span class="w">    </span><span class="sd">"""Lindley distribution.</span>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1716"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1716" name="conjugate.distributions.Lindley--source--__codelineno-0-1716"></a>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1717"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1717" name="conjugate.distributions.Lindley--source--__codelineno-0-1717"></a><span class="sd">    A one parameter lifetime distribution on [0, inf) with</span>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1718"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1718" name="conjugate.distributions.Lindley--source--__codelineno-0-1718"></a><span class="sd">    density `theta^2 / (1 + theta) * (1 + x) * exp(-theta * x)`.</span>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1719"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1719" name="conjugate.distributions.Lindley--source--__codelineno-0-1719"></a>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1720"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1720" name="conjugate.distributions.Lindley--source--__codelineno-0-1720"></a><span class="sd">    It is a mixture of an Exponential(theta) and an Erlang(2, theta)</span>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1721"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1721" name="conjugate.distributions.Lindley--source--__codelineno-0-1721"></a><span class="sd">    with weights theta / (1 + theta) and 1 / (1 + theta), giving a</span>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1722"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1722" name="conjugate.distributions.Lindley--source--__codelineno-0-1722"></a><span class="sd">    one parameter alternative to exponential and gamma likelihoods with</span>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1723"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1723" name="conjugate.distributions.Lindley--source--__codelineno-0-1723"></a><span class="sd">    decreasing hazard.</span>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1724"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1724" name="conjugate.distributions.Lindley--source--__codelineno-0-1724"></a>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1725"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1725" name="conjugate.distributions.Lindley--source--__codelineno-0-1725"></a><span class="sd">    Args:</span>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1726"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1726" name="conjugate.distributions.Lindley--source--__codelineno-0-1726"></a><span class="sd">        theta: rate-like parameter</span>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1727"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1727" name="conjugate.distributions.Lindley--source--__codelineno-0-1727"></a>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1728"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1728" name="conjugate.distributions.Lindley--source--__codelineno-0-1728"></a><span class="sd">    """</span>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1729"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1729" name="conjugate.distributions.Lindley--source--__codelineno-0-1729"></a>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1730"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1730" name="conjugate.distributions.Lindley--source--__codelineno-0-1730"></a>    <span class="n">theta</span><span class="p">:</span> <span class="n">PositiveReal</span>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1731"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1731" name="conjugate.distributions.Lindley--source--__codelineno-0-1731"></a>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1732"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1732" name="conjugate.distributions.Lindley--source--__codelineno-0-1732"></a>    <span class="nd">@property</span>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1733"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1733" name="conjugate.distributions.Lindley--source--__codelineno-0-1733"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">dist</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="conjugate.distributions.Lindley--source--__span-0-1734"><a id="conjugate.distributions.Lindley--source--__codelineno-0-1734" name="conjugate.distributions.Lindley--source--__codelineno-0-1734"></a>        <span class="k">return</span> <span class="n">_lindley_dist</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">theta</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
               </details>
 
@@ -12788,6 +12990,136 @@ known as the Maxwell distribution. scipy wraps it as <code>maxwell</code>.</p>
 
 
 
+<h2 id="conjugate.distributions.UnitLindley" class="doc doc-heading">
+            <code>UnitLindley</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="ContinuousPlotDistMixin (conjugate.plot.ContinuousPlotDistMixin)" href="../mixins/#conjugate.plot.ContinuousPlotDistMixin">ContinuousPlotDistMixin</a></code>, <code><a class="autorefs autorefs-internal" title="SliceMixin (conjugate.slice.SliceMixin)" href="../mixins/#conjugate.slice.SliceMixin">SliceMixin</a></code></p>
+
+
+
+        <p>Unit Lindley distribution.</p>
+<p>A one parameter distribution on (0, 1) obtained by transforming a
+Lindley(theta) variate y with x = y / (1 + y). Density
+<code>theta^2 / (1 + theta) * (1 - x)^(-3) exp(-theta x / (1 - x))</code>.</p>
+<p>Useful for (0, 1) support data beyond the beta family.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>theta</code>
+            </td>
+            <td>
+                  <code><span title="conjugate._typing.PositiveReal">PositiveReal</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>rate-like parameter</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+              <details class="mkdocstrings-source">
+                <summary>Source code in <code>conjugate/distributions.py</code></summary>
+                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1737">1737</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1738">1738</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1739">1739</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1740">1740</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1741">1741</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1742">1742</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1743">1743</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1744">1744</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1745">1745</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1746">1746</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1747">1747</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1748">1748</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1749">1749</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1750">1750</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1751">1751</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1752">1752</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1753">1753</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1754">1754</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1755">1755</a></span>
+<span class="normal"><a href="#conjugate.distributions.UnitLindley--source--__codelineno-0-1756">1756</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="conjugate.distributions.UnitLindley--source--__span-0-1737"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1737" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1737"></a><span class="nd">@dataclass</span>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1738"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1738" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1738"></a><span class="k">class</span><span class="w"> </span><span class="nc">UnitLindley</span><span class="p">(</span><span class="n">ContinuousPlotDistMixin</span><span class="p">,</span> <span class="n">SliceMixin</span><span class="p">):</span>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1739"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1739" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1739"></a><span class="w">    </span><span class="sd">"""Unit Lindley distribution.</span>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1740"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1740" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1740"></a>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1741"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1741" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1741"></a><span class="sd">    A one parameter distribution on (0, 1) obtained by transforming a</span>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1742"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1742" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1742"></a><span class="sd">    Lindley(theta) variate y with x = y / (1 + y). Density</span>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1743"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1743" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1743"></a><span class="sd">    `theta^2 / (1 + theta) * (1 - x)^(-3) exp(-theta x / (1 - x))`.</span>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1744"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1744" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1744"></a>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1745"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1745" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1745"></a><span class="sd">    Useful for (0, 1) support data beyond the beta family.</span>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1746"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1746" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1746"></a>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1747"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1747" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1747"></a><span class="sd">    Args:</span>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1748"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1748" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1748"></a><span class="sd">        theta: rate-like parameter</span>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1749"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1749" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1749"></a>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1750"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1750" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1750"></a><span class="sd">    """</span>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1751"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1751" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1751"></a>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1752"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1752" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1752"></a>    <span class="n">theta</span><span class="p">:</span> <span class="n">PositiveReal</span>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1753"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1753" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1753"></a>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1754"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1754" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1754"></a>    <span class="nd">@property</span>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1755"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1755" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1755"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">dist</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="conjugate.distributions.UnitLindley--source--__span-0-1756"><a id="conjugate.distributions.UnitLindley--source--__codelineno-0-1756" name="conjugate.distributions.UnitLindley--source--__codelineno-0-1756"></a>        <span class="k">return</span> <span class="n">_unit_lindley_dist</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">theta</span><span class="p">)</span>
+</span></code></pre></div></td></tr></table></div>
+              </details>
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
 <h2 id="conjugate.distributions.VectorizedDist" class="doc doc-heading">
             <code>VectorizedDist</code>
 
@@ -13785,6 +14117,192 @@ plt.close()
 </span><span id="conjugate.distributions.Weibull--source--__span-0-1470"><a id="conjugate.distributions.Weibull--source--__codelineno-0-1470" name="conjugate.distributions.Weibull--source--__codelineno-0-1470"></a>        <span class="n">k</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta</span>
 </span><span id="conjugate.distributions.Weibull--source--__span-0-1471"><a id="conjugate.distributions.Weibull--source--__codelineno-0-1471" name="conjugate.distributions.Weibull--source--__codelineno-0-1471"></a>        <span class="n">lam</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">theta</span> <span class="o">**</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta</span><span class="p">)</span>
 </span><span id="conjugate.distributions.Weibull--source--__span-0-1472"><a id="conjugate.distributions.Weibull--source--__codelineno-0-1472" name="conjugate.distributions.Weibull--source--__codelineno-0-1472"></a>        <span class="k">return</span> <span class="n">stats</span><span class="o">.</span><span class="n">weibull_min</span><span class="p">(</span><span class="n">c</span><span class="o">=</span><span class="n">k</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="n">lam</span><span class="p">)</span>
+</span></code></pre></div></td></tr></table></div>
+              </details>
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="conjugate.distributions.WeightedGamma" class="doc doc-heading">
+            <code>WeightedGamma</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="ContinuousPlotDistMixin (conjugate.plot.ContinuousPlotDistMixin)" href="../mixins/#conjugate.plot.ContinuousPlotDistMixin">ContinuousPlotDistMixin</a></code>, <code><a class="autorefs autorefs-internal" title="SliceMixin (conjugate.slice.SliceMixin)" href="../mixins/#conjugate.slice.SliceMixin">SliceMixin</a></code></p>
+
+
+
+        <p>Weighted gamma distribution.</p>
+<p>A three parameter extension of the gamma distribution with
+density proportional to</p>
+<p><code>theta^(p - 1) exp(-theta / alpha) (1 + theta)^(-beta)</code></p>
+<p>where <code>U</code> is the Kummer confluent hypergeometric function
+(<code>scipy.special.hyperu</code>). The beta = 0 case reduces to the plain
+Gamma distribution with shape <code>p</code> and scale <code>alpha</code>.</p>
+<p>Serves as the conjugate prior for the Lindley and unit Lindley
+likelihoods.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>alpha</code>
+            </td>
+            <td>
+                  <code><span title="conjugate._typing.PositiveReal">PositiveReal</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>scale-like parameter, behaves like the gamma scale</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>beta</code>
+            </td>
+            <td>
+                  <code><span title="conjugate._typing.NUMERIC">NUMERIC</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>tail damping exponent on (1 + theta)</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>p</code>
+            </td>
+            <td>
+                  <code><span title="conjugate._typing.PositiveReal">PositiveReal</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>shape-like parameter, behaves like the gamma shape</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+              <details class="mkdocstrings-source">
+                <summary>Source code in <code>conjugate/distributions.py</code></summary>
+                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1681">1681</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1682">1682</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1683">1683</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1684">1684</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1685">1685</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1686">1686</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1687">1687</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1688">1688</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1689">1689</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1690">1690</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1691">1691</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1692">1692</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1693">1693</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1694">1694</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1695">1695</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1696">1696</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1697">1697</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1698">1698</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1699">1699</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1700">1700</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1701">1701</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1702">1702</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1703">1703</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1704">1704</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1705">1705</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1706">1706</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1707">1707</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1708">1708</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1709">1709</a></span>
+<span class="normal"><a href="#conjugate.distributions.WeightedGamma--source--__codelineno-0-1710">1710</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="conjugate.distributions.WeightedGamma--source--__span-0-1681"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1681" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1681"></a><span class="nd">@dataclass</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1682"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1682" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1682"></a><span class="k">class</span><span class="w"> </span><span class="nc">WeightedGamma</span><span class="p">(</span><span class="n">ContinuousPlotDistMixin</span><span class="p">,</span> <span class="n">SliceMixin</span><span class="p">):</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1683"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1683" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1683"></a><span class="w">    </span><span class="sd">"""Weighted gamma distribution.</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1684"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1684" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1684"></a>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1685"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1685" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1685"></a><span class="sd">    A three parameter extension of the gamma distribution with</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1686"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1686" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1686"></a><span class="sd">    density proportional to</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1687"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1687" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1687"></a>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1688"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1688" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1688"></a><span class="sd">    `theta^(p - 1) exp(-theta / alpha) (1 + theta)^(-beta)`</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1689"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1689" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1689"></a>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1690"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1690" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1690"></a><span class="sd">    where `U` is the Kummer confluent hypergeometric function</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1691"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1691" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1691"></a><span class="sd">    (`scipy.special.hyperu`). The beta = 0 case reduces to the plain</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1692"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1692" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1692"></a><span class="sd">    Gamma distribution with shape `p` and scale `alpha`.</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1693"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1693" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1693"></a>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1694"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1694" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1694"></a><span class="sd">    Serves as the conjugate prior for the Lindley and unit Lindley</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1695"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1695" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1695"></a><span class="sd">    likelihoods.</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1696"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1696" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1696"></a>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1697"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1697" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1697"></a><span class="sd">    Args:</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1698"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1698" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1698"></a><span class="sd">        alpha: scale-like parameter, behaves like the gamma scale</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1699"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1699" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1699"></a><span class="sd">        beta: tail damping exponent on (1 + theta)</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1700"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1700" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1700"></a><span class="sd">        p: shape-like parameter, behaves like the gamma shape</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1701"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1701" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1701"></a>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1702"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1702" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1702"></a><span class="sd">    """</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1703"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1703" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1703"></a>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1704"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1704" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1704"></a>    <span class="n">alpha</span><span class="p">:</span> <span class="n">PositiveReal</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1705"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1705" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1705"></a>    <span class="n">beta</span><span class="p">:</span> <span class="n">NUMERIC</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1706"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1706" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1706"></a>    <span class="n">p</span><span class="p">:</span> <span class="n">PositiveReal</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1707"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1707" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1707"></a>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1708"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1708" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1708"></a>    <span class="nd">@property</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1709"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1709" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1709"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">dist</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="conjugate.distributions.WeightedGamma--source--__span-0-1710"><a id="conjugate.distributions.WeightedGamma--source--__codelineno-0-1710" name="conjugate.distributions.WeightedGamma--source--__codelineno-0-1710"></a>        <span class="k">return</span> <span class="n">_weighted_gamma_dist</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">p</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
               </details>
 

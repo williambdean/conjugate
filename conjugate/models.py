@@ -20,6 +20,9 @@
 - Inverse Gaussian
 - Levy
 - Linear Regression (Normal)
+- Lindley
+- Unit Lindley
+- Weighted Gamma
 - Log Normal
 - Maxwell-Boltzmann
 - Nakagami
@@ -66,6 +69,7 @@ from conjugate.distributions import (
     InverseGaussian,
     InverseWishart,
     Levy,
+    Lindley,
     LogNormal,
     Lomax,
     MaxwellBoltzmann,
@@ -84,10 +88,12 @@ from conjugate.distributions import (
     ScaledInverseChiSquared,
     StudentT,
     Uniform,
+    UnitLindley,
     VonMises,
     VonMisesKnownConcentration,
     VonMisesKnownDirectionProportional,
     Weibull,
+    WeightedGamma,
 )
 
 
@@ -2706,3 +2712,190 @@ def maxwell_gamma_predictive(*, distribution: Gamma) -> BetaPrime:
 
     """
     return BetaPrime(alpha=1.5, beta=distribution.alpha, lam=distribution.beta)
+
+
+def get_lindley_weighted_gamma_posterior_params(
+    *,
+    alpha: NUMERIC,
+    beta: NUMERIC,
+    p: NUMERIC,
+    x_total: NUMERIC,
+    n: NUMERIC,
+) -> tuple[NUMERIC, NUMERIC, NUMERIC]:
+    """Posterior parameters for a weighted gamma conjugate update.
+
+    The Lindley kernel over n observations is
+    `theta^(2n) (1 + theta)^(-n) exp(-theta * x_total)`, which pairs
+    with the weighted gamma kernel
+    `theta^(p - 1) exp(-theta / alpha) (1 + theta)^(-beta)`.
+
+    Args:
+        alpha: scale-like parameter of the weighted gamma prior
+        beta: tail damping exponent of the weighted gamma prior
+        p: shape-like parameter of the weighted gamma prior
+        x_total: sum of all outcomes
+        n: total number of samples in x_total
+
+    Returns:
+        Tuple of posterior alpha, beta, and p parameters
+
+    """
+    alpha_post = alpha / (1 + alpha * x_total)
+    beta_post = beta + n
+    p_post = p + 2 * n
+
+    return alpha_post, beta_post, p_post
+
+
+@add_associated_likelihood(Lindley)
+@validate_prior_type
+def lindley_weighted_gamma(
+    *,
+    x_total: NUMERIC,
+    n: NUMERIC,
+    prior: WeightedGamma,
+) -> WeightedGamma:
+    """Lindley likelihood with a weighted gamma prior.
+
+    The Lindley distribution has density
+
+    `theta^2 / (1 + theta) * (1 + x) * exp(-theta * x)`
+
+    so the kernel over n observations is
+    `theta^(2n) (1 + theta)^(-n) exp(-theta * x_total)`.
+
+    A plain gamma prior is only semi-conjugate here: with beta = 0 the
+    posterior still leaves the gamma family, so the weighted gamma is
+    the right foundation.
+
+    Args:
+        x_total: sum of all outcomes
+        n: total number of samples in x_total
+        prior: WeightedGamma prior
+
+    Returns:
+        WeightedGamma posterior distribution
+
+    Examples:
+        Constructed example
+
+        ```python
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import Lindley, WeightedGamma
+        from conjugate.models import lindley_weighted_gamma
+
+        true = Lindley(theta=2)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = WeightedGamma(alpha=1, beta=2, p=3)
+
+        posterior = lindley_weighted_gamma(
+            n=n_samples,
+            x_total=data.sum(),
+            prior=prior,
+        )
+
+        bound = 5
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, bound).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, bound).plot_pdf(ax=ax, label="prior")
+        ax.axvline(2, color="black", linestyle="--", label="true theta")
+        ax.legend()
+        ```
+
+        <!--
+        plt.savefig("./docs/images/docstrings/lindley_weighted_gamma.png")
+        plt.close()
+        -->
+
+        ![lindley_weighted_gamma](./images/docstrings/lindley_weighted_gamma.png)
+
+    """
+    alpha_post, beta_post, p_post = get_lindley_weighted_gamma_posterior_params(
+        alpha=prior.alpha,
+        beta=prior.beta,
+        p=prior.p,
+        x_total=x_total,
+        n=n,
+    )
+
+    return WeightedGamma(alpha=alpha_post, beta=beta_post, p=p_post)
+
+
+@add_associated_likelihood(UnitLindley)
+@validate_prior_type
+def unit_lindley_weighted_gamma(
+    *,
+    t_total: NUMERIC,
+    n: NUMERIC,
+    prior: WeightedGamma,
+) -> WeightedGamma:
+    """Unit Lindley likelihood with a weighted gamma prior.
+
+    The unit Lindley distribution has density on (0, 1)
+
+    `theta^2 / (1 + theta) * (1 - x)^(-3) exp(-theta x / (1 - x))`
+
+    so with t = x / (1 - x) the kernel over n observations is
+    `theta^(2n) (1 + theta)^(-n) exp(-theta * t_total)`, the same
+    weighted gamma conjugacy as the Lindley likelihood.
+
+    Args:
+        t_total: sum of the transformed outcomes t = x / (1 - x)
+        n: total number of samples in t_total
+        prior: WeightedGamma prior
+
+    Returns:
+        WeightedGamma posterior distribution
+
+    Examples:
+        Constructed example
+
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import UnitLindley, WeightedGamma
+        from conjugate.models import unit_lindley_weighted_gamma
+
+        true = UnitLindley(theta=2)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+        data = data[data < 1]
+
+        t_total = np.sum(data / (1 - data))
+
+        prior = WeightedGamma(alpha=1, beta=2, p=3)
+
+        posterior = unit_lindley_weighted_gamma(
+            n=n_samples,
+            t_total=t_total,
+            prior=prior,
+        )
+
+        bound = 5
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, bound).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, bound).plot_pdf(ax=ax, label="prior")
+        ax.axvline(2, color="black", linestyle="--", label="true theta")
+        ax.legend()
+        ```
+
+        <!--
+        plt.savefig("./docs/images/docstrings/unit_lindley_weighted_gamma.png")
+        plt.close()
+        -->
+
+        ![unit_lindley_weighted_gamma](./images/docstrings/unit_lindley_weighted_gamma.png)
+
+    """
+    alpha_post = prior.alpha / (1 + prior.alpha * t_total)
+    beta_post = prior.beta + n
+    p_post = prior.p + 2 * n
+
+    return WeightedGamma(alpha=alpha_post, beta=beta_post, p=p_post)

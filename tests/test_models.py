@@ -31,6 +31,7 @@ from conjugate.distributions import (
     Pareto,
     ScaledInverseChiSquared,
     StudentT,
+    WeightedGamma,
 )
 from conjugate.models import (
     bernoulli_beta,
@@ -47,10 +48,12 @@ from conjugate.models import (
     geometric_beta,
     geometric_beta_predictive,
     get_binomial_beta_posterior_params,
+    get_lindley_weighted_gamma_posterior_params,
     hypergeometric_beta_binomial,
     inverse_gamma_known_rate,
     inverse_gaussian_known_shape,
     levy_gamma,
+    lindley_weighted_gamma,
     linear_regression,
     linear_regression_predictive,
     log_normal,
@@ -80,6 +83,7 @@ from conjugate.models import (
     rayleigh_gamma,
     rayleigh_gamma_predictive,
     uniform_pareto,
+    unit_lindley_weighted_gamma,
     weibull_inverse_gamma_known_shape,
 )
 
@@ -1114,3 +1118,132 @@ def test_normal_normal_inverse_gamma_predictive_deprecation() -> None:
         )
 
     assert isinstance(predictive, StudentT)
+
+
+def test_lindley_weighted_gamma() -> None:
+    data = [1, 2, 3, 4, 5]
+
+    n = len(data)
+    x_total = sum(data)
+
+    prior = WeightedGamma(alpha=1, beta=2, p=3)
+    posterior = lindley_weighted_gamma(x_total=x_total, n=n, prior=prior)
+
+    assert isinstance(posterior, WeightedGamma)
+    assert posterior == WeightedGamma(alpha=1 / 16, beta=7, p=13)
+
+
+def test_lindley_weighted_gamma_posterior_params() -> None:
+    alpha, beta, p = 1.0, 2.0, 3.0
+    x_total, n = 15, 5
+
+    alpha_post, beta_post, p_post = get_lindley_weighted_gamma_posterior_params(
+        alpha=alpha,
+        beta=beta,
+        p=p,
+        x_total=x_total,
+        n=n,
+    )
+
+    assert alpha_post == alpha / (1 + alpha * x_total)
+    assert beta_post == beta + n
+    assert p_post == p + 2 * n
+
+
+def test_lindley_weighted_gamma_posterior_matches_direct_integration() -> None:
+    from scipy.integrate import quad
+
+    data = np.array([0.5, 1.0, 2.5])
+    n = len(data)
+    x_total = data.sum()
+
+    prior = WeightedGamma(alpha=1.0, beta=2.0, p=3.0)
+    posterior = lindley_weighted_gamma(x_total=x_total, n=n, prior=prior)
+
+    def likelihood(theta: float) -> float:
+        return np.prod(
+            theta**2 / (1 + theta) * (1 + data) * np.exp(-theta * data),
+        )
+
+    def unnormalized_posterior(theta: float) -> float:
+        return prior.dist.pdf(theta) * likelihood(theta)
+
+    normalizing_constant, _ = quad(unnormalized_posterior, 0, 100, limit=200)
+
+    for theta in (0.5, 1.0, 2.0):
+        expected = unnormalized_posterior(theta) / normalizing_constant
+        assert np.isclose(posterior.dist.pdf(theta), expected, rtol=1e-6)
+
+
+def test_lindley_weighted_gamma_rejects_non_weighted_gamma_prior() -> None:
+    with pytest.raises(ValueError):
+        lindley_weighted_gamma(x_total=1, n=1, prior=Gamma(1, 1))
+
+
+def test_unit_lindley_weighted_gamma() -> None:
+    data = np.array([0.1, 0.2, 0.3, 0.4, 0.5])
+
+    n = len(data)
+    t_total = (data / (1 - data)).sum()
+
+    prior = WeightedGamma(alpha=1, beta=2, p=3)
+    posterior = unit_lindley_weighted_gamma(t_total=t_total, n=n, prior=prior)
+
+    expected_alpha = 1 / (1 + t_total)
+    assert isinstance(posterior, WeightedGamma)
+    assert posterior == WeightedGamma(alpha=expected_alpha, beta=7, p=13)
+
+
+def test_unit_lindley_wg_posterior_matches_direct_integration() -> None:
+    from scipy.integrate import quad
+
+    data = np.array([0.1, 0.3, 0.6])
+    n = len(data)
+    t_total = (data / (1 - data)).sum()
+
+    prior = WeightedGamma(alpha=1.0, beta=2.0, p=3.0)
+    posterior = unit_lindley_weighted_gamma(t_total=t_total, n=n, prior=prior)
+
+    def likelihood(theta: float) -> float:
+        return np.prod(
+            theta**2
+            / (1 + theta)
+            * (1 - data) ** (-3)
+            * np.exp(-theta * data / (1 - data))
+        )
+
+    def unnormalized_posterior(theta: float) -> float:
+        return prior.dist.pdf(theta) * likelihood(theta)
+
+    normalizing_constant, _ = quad(unnormalized_posterior, 0, 100, limit=200)
+
+    for theta in (0.5, 1.0, 2.0):
+        expected = unnormalized_posterior(theta) / normalizing_constant
+        assert np.isclose(posterior.dist.pdf(theta), expected, rtol=1e-6)
+
+
+def test_unit_lindley_kernel_identity() -> None:
+    data = np.array([0.1, 0.4, 0.7])
+    n = len(data)
+    t_total = (data / (1 - data)).sum()
+
+    def likelihood(theta: float) -> float:
+        return np.prod(
+            theta**2
+            / (1 + theta)
+            * (1 - data) ** (-3)
+            * np.exp(-theta * data / (1 - data))
+        )
+
+    def kernel(theta: float) -> float:
+        return theta ** (2 * n) * (1 + theta) ** (-n) * np.exp(-theta * t_total)
+
+    theta_values = [0.5, 2.0, 5.0]
+    ratios = [likelihood(theta) / kernel(theta) for theta in theta_values]
+
+    np.testing.assert_allclose(ratios, ratios[0])
+
+
+def test_unit_lindley_weighted_gamma_rejects_non_weighted_gamma_prior() -> None:
+    with pytest.raises(ValueError):
+        unit_lindley_weighted_gamma(t_total=1, n=1, prior=Gamma(1, 1))

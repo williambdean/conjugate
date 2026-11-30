@@ -21,6 +21,7 @@ from conjugate.distributions import (
     InverseGaussian,
     InverseWishart,
     Levy,
+    Lindley,
     LogNormal,
     Lomax,
     MaxwellBoltzmann,
@@ -39,9 +40,11 @@ from conjugate.distributions import (
     ScaledInverseChiSquared,
     StudentT,
     Uniform,
+    UnitLindley,
     VectorizedDist,
     VonMises,
     Weibull,
+    WeightedGamma,
     Wishart,
     get_beta_param_from_mean_and_alpha,
 )
@@ -648,3 +651,78 @@ def test_inverse_gaussian() -> None:
     scipy_dist = stats.invgauss(mu=mu / lam, scale=lam)
     assert np.allclose(inverse_gaussian.dist.pdf(x), scipy_dist.pdf(x))
     assert np.isclose(inverse_gaussian.dist.cdf(mu), scipy_dist.cdf(mu))
+
+
+def test_weighted_gamma_pdf_and_cdf() -> None:
+    from scipy.integrate import quad
+    from scipy.special import gamma as gamma_fn
+    from scipy.special import hyperu
+
+    alpha, beta, p = 1.0, 0.5, 2.0
+    wg = WeightedGamma(alpha=alpha, beta=beta, p=p)
+
+    theta = np.array([0.1, 1.0, 5.0])
+    expected = (
+        theta ** (p - 1)
+        * np.exp(-theta / alpha)
+        * (1 + theta) ** (-beta)
+        / (gamma_fn(p) * hyperu(p, p + 1 - beta, 1 / alpha))
+    )
+    np.testing.assert_allclose(wg.dist.pdf(theta), expected, rtol=1e-12)
+
+    integral, _ = quad(wg.dist.pdf, 0, np.inf, limit=200)
+    assert np.isclose(integral, 1.0)
+
+
+def test_weighted_gamma_reduces_to_gamma_when_beta_is_zero() -> None:
+    alpha, p = 2.0, 3.0
+    wg = WeightedGamma(alpha=alpha, beta=0.0, p=p)
+    gamma_dist = Gamma(alpha=p, beta=1 / alpha)
+
+    theta = np.array([0.1, 1.0, 5.0])
+    np.testing.assert_allclose(wg.dist.pdf(theta), gamma_dist.dist.pdf(theta))
+    np.testing.assert_allclose(
+        wg.dist.cdf(theta),
+        gamma_dist.dist.cdf(theta),
+        rtol=1e-8,
+    )
+
+
+def test_lindley_pdf_matches_definition() -> None:
+    from scipy.integrate import quad
+
+    theta = 1.5
+    lindley = Lindley(theta=theta)
+
+    x = np.array([0.1, 1.0, 5.0])
+    expected = theta**2 / (1 + theta) * (1 + x) * np.exp(-theta * x)
+    np.testing.assert_allclose(lindley.dist.pdf(x), expected)
+
+    integral, _ = quad(lindley.dist.pdf, 0, np.inf, limit=200)
+    assert np.isclose(integral, 1.0)
+
+    cdf_value, _ = quad(lindley.dist.pdf, 0, 2.0)
+    assert np.isclose(lindley.dist.cdf(2.0), cdf_value)
+
+    expected_mean = (theta + 2) / (theta * (1 + theta))
+    assert np.isclose(lindley.dist.mean(), expected_mean, rtol=1e-6)
+
+
+def test_unit_lindley_pdf_matches_lindley_transform() -> None:
+    from scipy.integrate import quad
+
+    from conjugate.distributions import Lindley
+
+    theta = 2.0
+    unit_lindley = UnitLindley(theta=theta)
+    lindley = Lindley(theta=theta)
+
+    x = np.array([0.1, 0.5, 0.9])
+    transformed = lindley.dist.pdf(x / (1 - x)) / (1 - x) ** 2
+    np.testing.assert_allclose(unit_lindley.dist.pdf(x), transformed)
+
+    integral, _ = quad(unit_lindley.dist.pdf, 0, 1, limit=200)
+    assert np.isclose(integral, 1.0)
+
+    cdf_value, _ = quad(unit_lindley.dist.pdf, 0, 0.5)
+    assert np.isclose(unit_lindley.dist.cdf(0.5), cdf_value, rtol=1e-7)

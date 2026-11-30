@@ -52,6 +52,7 @@ from conjugate.models import (
     get_lindley_weighted_gamma_posterior_params,
     hypergeometric_beta_binomial,
     inverse_gamma_known_rate,
+    inverse_gaussian_known_mean,
     inverse_gaussian_known_shape,
     levy_gamma,
     lindley_weighted_gamma,
@@ -414,12 +415,60 @@ def test_inverse_gaussian_known_shape() -> None:
         likelihood = np.exp(-lam / 2 * (phi**2 * data.sum() - 2 * phi * len(data)))
         return likelihood * prior.dist.pdf(phi)
 
-    evidence = quad(unnorm_pdf, 1e-12, np.inf)[0]
+    evidence = quad(unnorm_pdf, -np.inf, np.inf)[0]
 
     x_values = np.linspace(1e-6, posterior.mu + 5 * posterior.sigma, 100)
     expected_pdf = unnorm_pdf(x_values) / evidence
 
     assert np.allclose(posterior.dist.pdf(x_values), expected_pdf, rtol=1e-7)
+
+
+def test_inverse_gaussian_known_mean() -> None:
+    m = 2.0
+
+    data = InverseGaussian(mu=m, lam=3.0).dist.rvs(size=25, random_state=rng)
+
+    prior = Gamma(2, 1)
+    posterior = inverse_gaussian_known_mean(
+        x_total=data.sum(),
+        reciprocal_x_total=np.reciprocal(data).sum(),
+        n=len(data),
+        m=m,
+        prior=prior,
+    )
+
+    assert isinstance(posterior, Gamma)
+
+    # pinned against the closed form conjugate update
+    s_b = (data.sum() / m**2 - 2 * len(data) / m + np.reciprocal(data).sum()) / 2
+    expected_alpha = prior.alpha + len(data) / 2
+    expected_beta = prior.beta + s_b
+
+    assert np.isclose(posterior.alpha, expected_alpha)
+    assert np.isclose(posterior.beta, expected_beta)
+
+    # numerical check against direct integration of likelihood times prior
+    from scipy.integrate import quad
+
+    def unnorm_pdf(lam: np.ndarray | float) -> np.ndarray | float:
+        likelihood = lam ** (len(data) / 2) * np.exp(-lam * s_b)
+        return likelihood * prior.dist.pdf(lam)
+
+    evidence = quad(unnorm_pdf, 0.0, np.inf)[0]
+
+    lam_values = np.linspace(1e-6, posterior.alpha + 10 * np.sqrt(posterior.beta), 100)
+    expected_pdf = unnorm_pdf(lam_values) / evidence
+
+    assert np.allclose(posterior.dist.pdf(lam_values), expected_pdf, rtol=1e-7)
+
+
+def test_inverse_gaussian_known_mean_wrong_prior_type_raises() -> None:
+    prior = Normal(1, 1)
+    match = "Expected prior to be of type 'Gamma', got 'Normal' instead."
+    with pytest.raises(ValueError, match=match):
+        inverse_gaussian_known_mean(
+            x_total=1, reciprocal_x_total=1, n=1, m=1, prior=prior
+        )
 
 
 def test_levy_gamma() -> None:

@@ -672,6 +672,7 @@ def test_inverse_gaussian() -> None:
     inverse_gaussian = InverseGaussian(mu=mu, lam=lam)
 
     assert np.isclose(inverse_gaussian.dist.mean(), mu)
+    assert np.isclose(inverse_gaussian.dist.var(), mu**3 / lam)
 
     x = np.array([0.5, 1.0, mu, 4.0])
 

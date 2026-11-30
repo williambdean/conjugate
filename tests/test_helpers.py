@@ -18,6 +18,7 @@ from conjugate.helpers import (
     geometric_beta_inputs,
     # Reciprocals
     inverse_gamma_known_rate_inputs,
+    inverse_gaussian_known_mean_inputs,
     # Identity
     linear_regression_inputs,
     log_normal_inputs,
@@ -227,6 +228,16 @@ class TestReciprocalSums:
         data = [1, 2, 4]
         result = inverse_gamma_known_rate_inputs(data)
         expected = {"reciprocal_x_total": 1 + 0.5 + 0.25, "n": 3}
+        assert result == expected
+
+    def test_inverse_gaussian_known_mean_inputs(self):
+        data = [1, 2, 4]
+        result = inverse_gaussian_known_mean_inputs(data)
+        expected = {
+            "x_total": 7,
+            "reciprocal_x_total": 1 + 0.5 + 0.25,
+            "n": 3,
+        }
         assert result == expected
 
 

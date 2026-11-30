@@ -2472,6 +2472,97 @@ def inverse_gaussian_known_shape(
     return Normal(mu=mu_post, sigma=precision_post**-0.5)
 
 
+@add_associated_likelihood(InverseGaussian)
+@validate_prior_type
+def inverse_gaussian_known_mean(
+    *,
+    x_total: NUMERIC,
+    reciprocal_x_total: NUMERIC,
+    n: NUMERIC,
+    m: NUMERIC,
+    prior: Gamma,
+) -> Gamma:
+    """Posterior distribution for an inverse gaussian likelihood with a known mean and a gamma prior on the shape.
+
+    The likelihood is parameterized with the known mean `m` and the shape
+    `lam`
+
+        f(x | m, lam) = sqrt(lam / (2 pi x^3))
+            exp(-lam (x - m)^2 / (2 m^2 x))
+
+    which leads to a likelihood proportional to
+
+        lam^(n / 2) exp(-lam S_B)
+
+    where
+
+        S_B = sum((x_i - m)^2 / (2 m^2 x_i))
+            = (x_total / m^2 - 2 n / m + reciprocal_x_total) / 2
+
+    A gamma prior on `lam` is then conjugate, following Fink (1997)
+    section 2.10.2.
+
+    Args:
+        x_total: sum of all outcomes
+        reciprocal_x_total: sum of the reciprocals of all outcomes
+        n: total number of samples in x_total
+        m: known mean parameter
+        prior: Gamma prior for the shape parameter `lam`
+
+    Returns:
+        Gamma posterior distribution for the shape parameter
+
+    Examples:
+        Constructed example
+
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import Gamma, InverseGaussian
+        from conjugate.models import inverse_gaussian_known_mean
+
+        true_m = 2.0
+        known_lam = 2.5
+        true = InverseGaussian(mu=true_m, lam=known_lam)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = Gamma(2, 1)
+
+        posterior = inverse_gaussian_known_mean(
+            x_total=data.sum(),
+            reciprocal_x_total=np.reciprocal(data).sum(),
+            n=n_samples,
+            m=true_m,
+            prior=prior,
+        )
+
+        bound = 10
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, bound).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, bound).plot_pdf(ax=ax, label="prior")
+        ax.axvline(known_lam, color="black", linestyle="--", label="true lam")
+        ax.legend()
+        ```
+        <!--
+        plt.savefig("./docs/images/docstrings/inverse_gaussian_known_mean.png")
+        plt.close()
+        -->
+
+        ![inverse_gaussian_known_mean](./images/docstrings/inverse_gaussian_known_mean.png)
+
+    """
+    s_b = (x_total / m**2 - 2 * n / m + reciprocal_x_total) / 2
+
+    alpha_post = prior.alpha + n / 2
+    beta_post = prior.beta + s_b
+
+    return Gamma(alpha=alpha_post, beta=beta_post)
+
+
 def get_rayleigh_gamma_posterior_params(
     *,
     alpha: NUMERIC,

@@ -13,12 +13,14 @@ We will assume an exponential distribution wait time for each group with an unkn
 average wait time for each group.
 
 The conjugate prior of the exponential distribution is a gamma distribution.
+The posterior is over the rate, so we sample the mean wait time as its
+reciprocal when making decisions.
 
 The goal is to find the group with the minimum wait time.
 
 
 ```python
-from conjugate.distributions import Gamma, Exponential
+from conjugate.distributions import Gamma, InverseGamma, Exponential
 from conjugate.models import exponential_gamma
 
 import numpy as np
@@ -61,7 +63,8 @@ def bayesian_update_stats(
 
 
 def thompson_step(estimate: Gamma, rng) -> Gamma:
-    sample = estimate.dist.rvs(random_state=rng)
+    # the posterior tracks the rate, so the mean wait time is its reciprocal
+    sample = 1 / estimate.dist.rvs(random_state=rng)
 
     group_to_sample = np.argmin(sample)
 
@@ -85,14 +88,16 @@ for _ in range(total_samples):
     estimate = thompson_step(estimate=estimate, rng=rng)
 ```
 
-We can see that the group with the lowest wait time was actually exploited the most!
+We can see that the group with the lowest wait time was actually sampled the most,
+while the close alternative keeps getting explored.
 
 ```python
-fig, axes = plt.subplots(ncols=2)
+fig, axes = plt.subplots(ncols=2, figsize=(14, 7.5))
 fig.suptitle("Thompson Sampling using conjugate-models")
 
 ax = axes[0]
-estimate.set_max_value(2).plot_pdf(label=lam, ax=ax)
+posterior_mean_wait = InverseGamma(alpha=estimate.alpha, beta=estimate.beta)
+posterior_mean_wait.set_max_value(2).plot_pdf(label=lam, ax=ax)
 ax.legend(title="True Mean")
 ax.set(
     xlabel="Mean Wait Time",
@@ -100,7 +105,8 @@ ax.set(
 )
 
 ax = axes[1]
-n_times_sampled = estimate.beta - 1
+# alpha accumulates the number of observations for each group
+n_times_sampled = estimate.alpha - 1
 ax.scatter(lam, n_times_sampled / total_samples)
 ax.set(
     xlabel="True Mean Wait Time",

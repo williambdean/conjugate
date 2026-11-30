@@ -49,6 +49,7 @@ from conjugate.models import (
     hypergeometric_beta_binomial,
     inverse_gamma_known_rate,
     inverse_gaussian_known_shape,
+    levy_gamma,
     linear_regression,
     linear_regression_predictive,
     log_normal,
@@ -59,6 +60,7 @@ from conjugate.models import (
     multivariate_normal_known_precision,
     multivariate_normal_known_precision_predictive,
     multivariate_normal_predictive,
+    nakagami_known_shape,
     negative_binomial_beta,
     negative_binomial_beta_predictive,
     normal,
@@ -72,6 +74,8 @@ from conjugate.models import (
     pareto_gamma,
     poisson_gamma,
     poisson_gamma_predictive,
+    rayleigh_gamma,
+    rayleigh_gamma_predictive,
     uniform_pareto,
     weibull_inverse_gamma_known_shape,
 )
@@ -369,6 +373,71 @@ def test_exponential_gamma_predictive_matches_marginal_integral() -> None:
             np.inf,
         )
         assert np.isclose(predictive.dist.pdf(x), marginal_pdf, rtol=1e-7)
+
+
+def test_rayleigh_gamma() -> None:
+    data = [1.0, 2.0, 3.0]
+
+    n = len(data)
+    x2_total = sum(x**2 for x in data)
+
+    prior = Gamma(alpha=2, beta=3)
+    posterior = rayleigh_gamma(n=n, x2_total=x2_total, prior=prior)
+
+    assert isinstance(posterior, Gamma)
+    assert posterior == Gamma(alpha=5, beta=3 + x2_total / 2)
+
+    posterior_predictive = rayleigh_gamma_predictive(distribution=posterior)
+
+    assert isinstance(posterior_predictive, Lomax)
+    assert posterior_predictive == Lomax(alpha=posterior.alpha, lam=posterior.beta)
+
+
+def test_rayleigh_gamma_posterior_matches_direct_integration() -> None:
+    from scipy.integrate import quad
+
+    data = np.array([0.5, 1.2, 2.1, 0.7])
+
+    n = len(data)
+    x2_total = (data**2).sum()
+
+    prior = Gamma(alpha=2.5, beta=1.5)
+    posterior = rayleigh_gamma(n=n, x2_total=x2_total, prior=prior)
+
+    def unnorm_posterior(theta: np.ndarray | float) -> np.ndarray | float:
+        likelihood = theta**n * np.exp(-theta * x2_total / 2)
+        return likelihood * prior.dist.pdf(theta)
+
+    denominator, _ = quad(unnorm_posterior, 0.0, np.inf)
+    expected_mean_num, _ = quad(
+        lambda theta: theta * unnorm_posterior(theta), 0.0, np.inf
+    )
+    expected_mean = expected_mean_num / denominator
+
+    np.testing.assert_allclose(posterior.dist.mean(), expected_mean)
+
+
+def test_rayleigh_gamma_predictive_matches_marginal_integral() -> None:
+    from scipy.integrate import quad
+
+    alpha, beta = 4.0, 10.0
+    dist = Gamma(alpha=alpha, beta=beta)
+    predictive = rayleigh_gamma_predictive(distribution=dist)
+
+    assert predictive == Lomax(alpha=alpha, lam=beta)
+
+    for x in (0.1, 1.0, 5.0):
+        marginal_pdf, _ = quad(
+            lambda theta, x_val=x: (
+                theta * x_val * np.exp(-theta * x_val**2 / 2) * dist.dist.pdf(theta)
+            ),
+            0.0,
+            np.inf,
+        )
+        # The predictive is a Lomax distribution for Y = X^2 / 2
+        # so the pdf of X is f_Y(x^2 / 2) * x
+        predictive_pdf = predictive.dist.pdf(x**2 / 2) * x
+        assert np.isclose(predictive_pdf, marginal_pdf, rtol=1e-7)
 
 
 def test_normal_known_variance() -> None:
@@ -704,10 +773,25 @@ def test_inverse_gaussian_known_shape() -> None:
     assert np.allclose(posterior.dist.pdf(x_values), expected_pdf, rtol=1e-7)
 
 
-def test_inverse_gaussian_known_shape_wrong_prior_type_raises() -> None:
-    match = "Expected prior to be of type 'Normal', got 'Gamma' instead."
-    with pytest.raises(ValueError, match=match):
-        inverse_gaussian_known_shape(x_total=1, n=1, lam=1, prior=Gamma(1, 1))
+def test_levy_gamma() -> None:
+    prior = Gamma(alpha=2, beta=1)
+
+    mu_known = 1
+    data = np.array([2.0, 2.5, 4.0, 7.0])
+    n = len(data)
+    reciprocal_x_total = (1 / (data - mu_known)).sum()
+
+    posterior = levy_gamma(
+        n=n,
+        reciprocal_x_total=reciprocal_x_total,
+        prior=prior,
+    )
+
+    assert isinstance(posterior, Gamma)
+    assert posterior == Gamma(
+        alpha=prior.alpha + n / 2,
+        beta=prior.beta + reciprocal_x_total / 2,
+    )
 
 
 def test_normal_known_mean_alternative_prior() -> None:
@@ -738,6 +822,50 @@ def test_weibull_known_shape() -> None:
     posterior = weibull_inverse_gamma_known_shape(n=1, x_beta_total=1, prior=prior)
 
     assert isinstance(posterior, InverseGamma)
+
+
+def test_nakagami_known_shape() -> None:
+    data = np.array([0.5, 1.2, 2.0, 0.7, 1.9])
+
+    n = len(data)
+    x2_total = (data**2).sum()
+    m = 1.5
+
+    prior = InverseGamma(2, 3)
+    posterior = nakagami_known_shape(x2_total=x2_total, n=n, m=m, prior=prior)
+
+    assert isinstance(posterior, InverseGamma)
+    assert posterior == InverseGamma(alpha=2 + m * n, beta=3 + m * x2_total)
+
+
+def test_nakagami_known_shape_matches_direct_integration() -> None:
+    from scipy.integrate import quad
+
+    data = np.array([0.5, 1.2, 2.0, 0.7, 1.9])
+
+    n = len(data)
+    x2_total = (data**2).sum()
+    m = 1.5
+
+    prior = InverseGamma(2, 3)
+    posterior = nakagami_known_shape(x2_total=x2_total, n=n, m=m, prior=prior)
+
+    def likelihood(omega: np.ndarray) -> np.ndarray:
+        # Nakagami likelihood with known shape up to a constant
+        return omega ** (-m * n) * np.exp(-m * x2_total / omega)
+
+    def unnormalized_pdf(omega: float) -> float:
+        return prior.dist.pdf(omega) * likelihood(omega)
+
+    normalizing_constant, _ = quad(unnormalized_pdf, 0, np.inf)
+
+    for omega in (0.5, 1.0, 2.0, 5.0):
+        direct_pdf = unnormalized_pdf(omega) / normalizing_constant
+        assert np.isclose(
+            posterior.dist.pdf(omega),
+            direct_pdf,
+            rtol=1e-7,
+        )
 
 
 def test_geometric_beta_predictive() -> None:

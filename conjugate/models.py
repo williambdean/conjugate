@@ -15,6 +15,7 @@
 
 - Beta
 - Exponential
+- Frechet
 - Gamma
 - Inverse Gamma
 - Inverse Gaussian
@@ -60,6 +61,7 @@ from conjugate.distributions import (
     Dirichlet,
     DirichletMultinomial,
     Exponential,
+    Frechet,
     Gamma,
     GammaKnownRateProportional,
     GammaProportional,
@@ -2412,6 +2414,82 @@ def weibull_inverse_gamma_known_shape(
     return InverseGamma(alpha=alpha_post, beta=beta_post)
 
 
+@add_associated_likelihood(Frechet)
+@validate_prior_type
+def frechet_known_shape(
+    *,
+    n: NUMERIC,
+    x_inverse_alpha_total: NUMERIC,
+    alpha: NUMERIC,
+    prior: Gamma,
+) -> Gamma:
+    """Posterior distribution for a Frechet likelihood with a known shape and a gamma prior on the scale.
+
+    The Frechet (inverse Weibull) likelihood with known shape alpha and
+    unknown scale lam is
+
+    ```python
+    L(lam) proportional to lam ** n * exp(-lam * sum(x ** (-alpha)))
+    ```
+
+    so a Gamma prior on lam is conjugate.
+
+    The predictive distribution has no closed form here, but the
+    two-stage workflow applies directly: with `E ~ Exponential(1)` and
+    `lam` drawn from the posterior, the outcome is
+    `X = (lam / E) ** (1 / alpha)`.
+
+    Args:
+        n: total number of samples
+        x_inverse_alpha_total: sum of all x^(-alpha)
+        alpha: known shape parameter
+        prior: Gamma prior on the scale lam
+
+    Returns:
+        Gamma posterior distribution on the scale lam
+
+    Examples:
+        Constructed example
+
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import Frechet, Gamma
+        from conjugate.models import frechet_known_shape
+
+        unknown_lam = 1.5
+        known_alpha = 2.0
+        true = Frechet(alpha=known_alpha, lam=unknown_lam)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = Gamma(2, 1)
+
+        posterior = frechet_known_shape(
+            n=n_samples,
+            x_inverse_alpha_total=(data**-known_alpha).sum(),
+            alpha=known_alpha,
+            prior=prior,
+        )
+
+        bound = 4
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, bound).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, bound).plot_pdf(ax=ax, label="prior")
+        ax.axvline(unknown_lam, color="black", linestyle="--", label="true lam")
+        ax.legend()
+        ```
+
+    """
+    alpha_post = prior.alpha + n
+    beta_post = prior.beta + x_inverse_alpha_total
+
+    return Gamma(alpha=alpha_post, beta=beta_post)
+
+
 @add_associated_likelihood(InverseGaussian)
 @validate_prior_type
 def inverse_gaussian_known_shape(
@@ -2491,6 +2569,97 @@ def inverse_gaussian_known_shape(
     mu_post = (lam * n + prior_precision * prior.mu) / precision_post
 
     return Normal(mu=mu_post, sigma=precision_post**-0.5)
+
+
+@add_associated_likelihood(InverseGaussian)
+@validate_prior_type
+def inverse_gaussian_known_mean(
+    *,
+    x_total: NUMERIC,
+    reciprocal_x_total: NUMERIC,
+    n: NUMERIC,
+    m: NUMERIC,
+    prior: Gamma,
+) -> Gamma:
+    """Posterior distribution for an inverse gaussian likelihood with a known mean and a gamma prior on the shape.
+
+    The likelihood is parameterized with the known mean `m` and the shape
+    `lam`
+
+        f(x | m, lam) = sqrt(lam / (2 pi x^3))
+            exp(-lam (x - m)^2 / (2 m^2 x))
+
+    which leads to a likelihood proportional to
+
+        lam^(n / 2) exp(-lam S_B)
+
+    where
+
+        S_B = sum((x_i - m)^2 / (2 m^2 x_i))
+            = (x_total / m^2 - 2 n / m + reciprocal_x_total) / 2
+
+    A gamma prior on `lam` is then conjugate, following Fink (1997)
+    section 2.10.2.
+
+    Args:
+        x_total: sum of all outcomes
+        reciprocal_x_total: sum of the reciprocals of all outcomes
+        n: total number of samples in x_total
+        m: known mean parameter
+        prior: Gamma prior for the shape parameter `lam`
+
+    Returns:
+        Gamma posterior distribution for the shape parameter
+
+    Examples:
+        Constructed example
+
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import Gamma, InverseGaussian
+        from conjugate.models import inverse_gaussian_known_mean
+
+        true_m = 2.0
+        known_lam = 2.5
+        true = InverseGaussian(mu=true_m, lam=known_lam)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = Gamma(2, 1)
+
+        posterior = inverse_gaussian_known_mean(
+            x_total=data.sum(),
+            reciprocal_x_total=np.reciprocal(data).sum(),
+            n=n_samples,
+            m=true_m,
+            prior=prior,
+        )
+
+        bound = 10
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, bound).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, bound).plot_pdf(ax=ax, label="prior")
+        ax.axvline(known_lam, color="black", linestyle="--", label="true lam")
+        ax.legend()
+        ```
+        <!--
+        plt.savefig("./docs/images/docstrings/inverse_gaussian_known_mean.png")
+        plt.close()
+        -->
+
+        ![inverse_gaussian_known_mean](./images/docstrings/inverse_gaussian_known_mean.png)
+
+    """
+    s_b = (x_total / m**2 - 2 * n / m + reciprocal_x_total) / 2
+
+    alpha_post = prior.alpha + n / 2
+    beta_post = prior.beta + s_b
+
+    return Gamma(alpha=alpha_post, beta=beta_post)
 
 
 def get_rayleigh_gamma_posterior_params(

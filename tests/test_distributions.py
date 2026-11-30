@@ -14,6 +14,7 @@ from conjugate.distributions import (
     CompoundGamma,
     Dirichlet,
     Exponential,
+    Frechet,
     Gamma,
     Geometric,
     Hypergeometric,
@@ -496,6 +497,37 @@ def test_nakagami_half_normal() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "alpha, lam",
+    [
+        (1.0, 1.0),
+        (2.5, 1.7),
+        (np.array([0.5, 1.0, 2.0]), 1.0),
+    ],
+)
+def test_frechet(alpha, lam) -> None:
+    frechet = Frechet(alpha=alpha, lam=lam)
+
+    x = np.linspace(0.1, 5.0, 7)[:, None]
+    closed_form_pdf = (
+        alpha * lam**alpha * x ** (-(alpha + 1)) * np.exp(-((lam / x) ** alpha))
+    )
+    np.testing.assert_allclose(frechet.dist.pdf(x), closed_form_pdf, rtol=1e-10)
+
+
+def test_frechet_moments() -> None:
+    """E[x^k] = lam^k * Gamma(1 - k / alpha) for k < alpha."""
+    from scipy.special import gamma as gamma_fn
+
+    alpha = 4.0
+    lam = 1.7
+    frechet = Frechet(alpha=alpha, lam=lam)
+
+    for k in (1, 2):
+        expected = lam**k * gamma_fn(1 - k / alpha)
+        np.testing.assert_allclose(frechet.dist.moment(k), expected, rtol=1e-8)
+
+
 def test_normal_gamma() -> None:
     normal_gamma = NormalGamma(
         mu=0,
@@ -640,6 +672,7 @@ def test_inverse_gaussian() -> None:
     inverse_gaussian = InverseGaussian(mu=mu, lam=lam)
 
     assert np.isclose(inverse_gaussian.dist.mean(), mu)
+    assert np.isclose(inverse_gaussian.dist.var(), mu**3 / lam)
 
     x = np.array([0.5, 1.0, mu, 4.0])
 

@@ -60,6 +60,7 @@ nav:
           - Linear Regression: examples/linear-regression.md
           - Unsupported Distributions: examples/unsupported-distributions.md
           - Von Mises-Fisher Conjugacy: examples/von-mises-fisher.md
+          - Transformed Likelihoods Inherit Conjugacy: examples/transformed-likelihoods.md
           - Inference in SQL: examples/sql.md
           - Bootstrap Comparison: examples/bootstrap.md
           - Limit Estimation: examples/limit.md

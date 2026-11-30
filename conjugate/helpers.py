@@ -849,6 +849,51 @@ def inverse_gamma_known_rate_inputs(
 
 
 # =============================================================================
+# Inverse Gaussian Known Mean (x_total, reciprocal_x_total, n)
+# Models: inverse_gaussian_known_mean
+# =============================================================================
+
+
+def inverse_gaussian_known_mean_inputs(
+    x: NUMERIC,
+    *,
+    sum_fn: Callable | None = None,
+    len_fn: Callable | None = None,
+    reciprocal_fn: Callable | None = None,
+    asarray_fn: Callable | None = None,
+) -> dict:
+    """Extract sufficient statistics for inverse_gaussian_known_mean model.
+
+    Args:
+        x: Observations (array-like or scalar)
+        sum_fn: Function to sum elements, defaults to np.sum
+        len_fn: Function to count elements, defaults to size via np.atleast_1d
+        reciprocal_fn: Function for reciprocal (1/x), defaults to 1.0 / x
+        asarray_fn: Function to convert to array, defaults to np.asarray
+
+    Returns:
+        Dict with keys 'x_total', 'reciprocal_x_total', and 'n'
+    """
+    if sum_fn is None:
+        sum_fn = _default_sum
+    if len_fn is None:
+        len_fn = _default_len
+    if reciprocal_fn is None:
+        reciprocal_fn = _default_reciprocal
+    if asarray_fn is None:
+        asarray_fn = np.asarray
+
+    # Convert to array first to handle list inputs properly
+    x_arr = asarray_fn(x)
+
+    return {
+        "x_total": sum_fn(x_arr),
+        "reciprocal_x_total": sum_fn(reciprocal_fn(x_arr)),
+        "n": len_fn(x),
+    }
+
+
+# =============================================================================
 # Category 12: Von Mises - Known Concentration (cos_total, sin_total, n)
 # Models: von_mises_known_concentration
 # =============================================================================
@@ -1131,3 +1176,42 @@ def multivariate_normal_known_mean_inputs(X: NUMERIC, mu: NUMERIC) -> dict:
         Dict with keys 'X' and 'mu'
     """
     return {"X": X, "mu": mu}
+
+
+# =============================================================================
+# Frechet with Known Shape (x_inverse_alpha_total, n)
+# Models: frechet_known_shape
+# =============================================================================
+
+
+def frechet_known_shape_inputs(
+    x: NUMERIC,
+    alpha: NUMERIC,
+    *,
+    sum_fn: Callable | None = None,
+    len_fn: Callable | None = None,
+    power_fn: Callable | None = None,
+) -> dict:
+    """Extract sufficient statistics for frechet_known_shape model.
+
+    Args:
+        x: Observations (array-like or scalar), must be positive
+        alpha: Known shape parameter
+        sum_fn: Function to sum elements, defaults to np.sum
+        len_fn: Function to count elements, defaults to size via np.atleast_1d
+        power_fn: Function for element-wise power, defaults to np.power
+
+    Returns:
+        Dict with keys 'x_inverse_alpha_total' and 'n'
+    """
+    if sum_fn is None:
+        sum_fn = _default_sum
+    if len_fn is None:
+        len_fn = _default_len
+    if power_fn is None:
+        power_fn = _default_power
+
+    return {
+        "x_inverse_alpha_total": sum_fn(power_fn(x, -alpha)),
+        "n": len_fn(x),
+    }

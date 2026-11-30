@@ -1008,6 +1008,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#conjugate.distributions.Nakagami" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nakagami
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conjugate.distributions.NegativeBinomial" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2703,6 +2714,17 @@
     <span class="md-ellipsis">
       
         MultivariateStudentT
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conjugate.distributions.Nakagami" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nakagami
       
     </span>
   </a>
@@ -7750,6 +7772,204 @@ It can be seen as a scaled inverse-chi-square distribution.</p>
 </span><span id="conjugate.distributions.MultivariateStudentT--source--__span-0-779"><a id="conjugate.distributions.MultivariateStudentT--source--__codelineno-0-779" name="conjugate.distributions.MultivariateStudentT--source--__codelineno-0-779"></a>        <span class="k">return</span> <span class="n">MultivariateStudentT</span><span class="p">(</span>
 </span><span id="conjugate.distributions.MultivariateStudentT--source--__span-0-780"><a id="conjugate.distributions.MultivariateStudentT--source--__codelineno-0-780" name="conjugate.distributions.MultivariateStudentT--source--__codelineno-0-780"></a>            <span class="n">mu</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">mu</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="n">sigma</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sigma</span><span class="p">[</span><span class="n">key</span><span class="p">][:,</span> <span class="n">key</span><span class="p">],</span> <span class="n">nu</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nu</span>
 </span><span id="conjugate.distributions.MultivariateStudentT--source--__span-0-781"><a id="conjugate.distributions.MultivariateStudentT--source--__codelineno-0-781" name="conjugate.distributions.MultivariateStudentT--source--__codelineno-0-781"></a>        <span class="p">)</span>
+</span></code></pre></div></td></tr></table></div>
+              </details>
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="conjugate.distributions.Nakagami" class="doc doc-heading">
+            <code>Nakagami</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="ContinuousPlotDistMixin (conjugate.plot.ContinuousPlotDistMixin)" href="../mixins/#conjugate.plot.ContinuousPlotDistMixin">ContinuousPlotDistMixin</a></code>, <code><a class="autorefs autorefs-internal" title="SliceMixin (conjugate.slice.SliceMixin)" href="../mixins/#conjugate.slice.SliceMixin">SliceMixin</a></code></p>
+
+
+
+        <p>Nakagami distribution.</p>
+<p><a href=https://en.wikipedia.org/wiki/Nakagami_distribution>Nakagami Distribution</a>
+<a href=https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.nakagami.html>Scipy Docmentation</a></p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>m</code>
+            </td>
+            <td>
+                  <code><span title="conjugate._typing.PositiveReal">PositiveReal</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>shape parameter, at least 0.5</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>omega</code>
+            </td>
+            <td>
+                  <code><span title="conjugate._typing.PositiveReal">PositiveReal</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>spread parameter</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="language-python highlight"><pre><span></span><code><span id="conjugate.distributions.Nakagami--__span-0-1"><a id="conjugate.distributions.Nakagami--__codelineno-0-1" name="conjugate.distributions.Nakagami--__codelineno-0-1" href="#conjugate.distributions.Nakagami--__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+</span><span id="conjugate.distributions.Nakagami--__span-0-2"><a id="conjugate.distributions.Nakagami--__codelineno-0-2" name="conjugate.distributions.Nakagami--__codelineno-0-2" href="#conjugate.distributions.Nakagami--__codelineno-0-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span id="conjugate.distributions.Nakagami--__span-0-3"><a id="conjugate.distributions.Nakagami--__codelineno-0-3" name="conjugate.distributions.Nakagami--__codelineno-0-3" href="#conjugate.distributions.Nakagami--__codelineno-0-3"></a>
+</span><span id="conjugate.distributions.Nakagami--__span-0-4"><a id="conjugate.distributions.Nakagami--__codelineno-0-4" name="conjugate.distributions.Nakagami--__codelineno-0-4" href="#conjugate.distributions.Nakagami--__codelineno-0-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">conjugate.distributions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Nakagami</span>
+</span><span id="conjugate.distributions.Nakagami--__span-0-5"><a id="conjugate.distributions.Nakagami--__codelineno-0-5" name="conjugate.distributions.Nakagami--__codelineno-0-5" href="#conjugate.distributions.Nakagami--__codelineno-0-5"></a>
+</span><span id="conjugate.distributions.Nakagami--__span-0-6"><a id="conjugate.distributions.Nakagami--__codelineno-0-6" name="conjugate.distributions.Nakagami--__codelineno-0-6" href="#conjugate.distributions.Nakagami--__codelineno-0-6"></a><span class="n">m</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">])</span>
+</span><span id="conjugate.distributions.Nakagami--__span-0-7"><a id="conjugate.distributions.Nakagami--__codelineno-0-7" name="conjugate.distributions.Nakagami--__codelineno-0-7" href="#conjugate.distributions.Nakagami--__codelineno-0-7"></a><span class="n">omega</span> <span class="o">=</span> <span class="mi">1</span>
+</span><span id="conjugate.distributions.Nakagami--__span-0-8"><a id="conjugate.distributions.Nakagami--__codelineno-0-8" name="conjugate.distributions.Nakagami--__codelineno-0-8" href="#conjugate.distributions.Nakagami--__codelineno-0-8"></a>
+</span><span id="conjugate.distributions.Nakagami--__span-0-9"><a id="conjugate.distributions.Nakagami--__codelineno-0-9" name="conjugate.distributions.Nakagami--__codelineno-0-9" href="#conjugate.distributions.Nakagami--__codelineno-0-9"></a><span class="n">distribution</span> <span class="o">=</span> <span class="n">Nakagami</span><span class="p">(</span><span class="n">m</span><span class="o">=</span><span class="n">m</span><span class="p">,</span> <span class="n">omega</span><span class="o">=</span><span class="n">omega</span><span class="p">)</span>
+</span><span id="conjugate.distributions.Nakagami--__span-0-10"><a id="conjugate.distributions.Nakagami--__codelineno-0-10" name="conjugate.distributions.Nakagami--__codelineno-0-10" href="#conjugate.distributions.Nakagami--__codelineno-0-10"></a><span class="n">ax</span> <span class="o">=</span> <span class="n">distribution</span><span class="o">.</span><span class="n">set_bounds</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">)</span><span class="o">.</span><span class="n">plot_pdf</span><span class="p">(</span>
+</span><span id="conjugate.distributions.Nakagami--__span-0-11"><a id="conjugate.distributions.Nakagami--__codelineno-0-11" name="conjugate.distributions.Nakagami--__codelineno-0-11" href="#conjugate.distributions.Nakagami--__codelineno-0-11"></a>    <span class="n">label</span><span class="o">=</span><span class="p">[</span><span class="s2">"m=0.5"</span><span class="p">,</span> <span class="s2">"m=1.0"</span><span class="p">,</span> <span class="s2">"m=2.0"</span><span class="p">],</span>
+</span><span id="conjugate.distributions.Nakagami--__span-0-12"><a id="conjugate.distributions.Nakagami--__codelineno-0-12" name="conjugate.distributions.Nakagami--__codelineno-0-12" href="#conjugate.distributions.Nakagami--__codelineno-0-12"></a><span class="p">)</span>
+</span><span id="conjugate.distributions.Nakagami--__span-0-13"><a id="conjugate.distributions.Nakagami--__codelineno-0-13" name="conjugate.distributions.Nakagami--__codelineno-0-13" href="#conjugate.distributions.Nakagami--__codelineno-0-13"></a><span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+</span></code></pre></div>
+</details>
+
+
+
+
+
+
+
+              <details class="mkdocstrings-source">
+                <summary>Source code in <code>conjugate/distributions.py</code></summary>
+                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1518">1518</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1519">1519</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1520">1520</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1521">1521</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1522">1522</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1523">1523</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1524">1524</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1525">1525</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1526">1526</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1527">1527</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1528">1528</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1529">1529</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1530">1530</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1531">1531</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1532">1532</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1533">1533</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1534">1534</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1535">1535</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1536">1536</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1537">1537</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1538">1538</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1539">1539</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1540">1540</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1541">1541</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1542">1542</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1543">1543</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1544">1544</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1545">1545</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1546">1546</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1547">1547</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1548">1548</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1549">1549</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1550">1550</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1551">1551</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1552">1552</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1553">1553</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1554">1554</a></span>
+<span class="normal"><a href="#conjugate.distributions.Nakagami--source--__codelineno-0-1555">1555</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="conjugate.distributions.Nakagami--source--__span-0-1518"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1518" name="conjugate.distributions.Nakagami--source--__codelineno-0-1518"></a><span class="nd">@dataclass</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1519"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1519" name="conjugate.distributions.Nakagami--source--__codelineno-0-1519"></a><span class="k">class</span><span class="w"> </span><span class="nc">Nakagami</span><span class="p">(</span><span class="n">ContinuousPlotDistMixin</span><span class="p">,</span> <span class="n">SliceMixin</span><span class="p">):</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1520"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1520" name="conjugate.distributions.Nakagami--source--__codelineno-0-1520"></a><span class="w">    </span><span class="sd">"""Nakagami distribution.</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1521"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1521" name="conjugate.distributions.Nakagami--source--__codelineno-0-1521"></a>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1522"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1522" name="conjugate.distributions.Nakagami--source--__codelineno-0-1522"></a><span class="sd">    &lt;a href=https://en.wikipedia.org/wiki/Nakagami_distribution&gt;Nakagami Distribution&lt;/a&gt;</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1523"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1523" name="conjugate.distributions.Nakagami--source--__codelineno-0-1523"></a><span class="sd">    &lt;a href=https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.nakagami.html&gt;Scipy Docmentation&lt;/a&gt;</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1524"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1524" name="conjugate.distributions.Nakagami--source--__codelineno-0-1524"></a>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1525"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1525" name="conjugate.distributions.Nakagami--source--__codelineno-0-1525"></a><span class="sd">    Args:</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1526"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1526" name="conjugate.distributions.Nakagami--source--__codelineno-0-1526"></a><span class="sd">        m: shape parameter, at least 0.5</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1527"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1527" name="conjugate.distributions.Nakagami--source--__codelineno-0-1527"></a><span class="sd">        omega: spread parameter</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1528"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1528" name="conjugate.distributions.Nakagami--source--__codelineno-0-1528"></a>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1529"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1529" name="conjugate.distributions.Nakagami--source--__codelineno-0-1529"></a><span class="sd">    Example:</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1530"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1530" name="conjugate.distributions.Nakagami--source--__codelineno-0-1530"></a><span class="sd">        ```python</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1531"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1531" name="conjugate.distributions.Nakagami--source--__codelineno-0-1531"></a><span class="sd">        import matplotlib.pyplot as plt</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1532"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1532" name="conjugate.distributions.Nakagami--source--__codelineno-0-1532"></a><span class="sd">        import numpy as np</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1533"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1533" name="conjugate.distributions.Nakagami--source--__codelineno-0-1533"></a>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1534"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1534" name="conjugate.distributions.Nakagami--source--__codelineno-0-1534"></a><span class="sd">        from conjugate.distributions import Nakagami</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1535"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1535" name="conjugate.distributions.Nakagami--source--__codelineno-0-1535"></a>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1536"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1536" name="conjugate.distributions.Nakagami--source--__codelineno-0-1536"></a><span class="sd">        m = np.array([0.5, 1.0, 2.0])</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1537"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1537" name="conjugate.distributions.Nakagami--source--__codelineno-0-1537"></a><span class="sd">        omega = 1</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1538"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1538" name="conjugate.distributions.Nakagami--source--__codelineno-0-1538"></a>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1539"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1539" name="conjugate.distributions.Nakagami--source--__codelineno-0-1539"></a><span class="sd">        distribution = Nakagami(m=m, omega=omega)</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1540"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1540" name="conjugate.distributions.Nakagami--source--__codelineno-0-1540"></a><span class="sd">        ax = distribution.set_bounds(0, 2.5).plot_pdf(</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1541"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1541" name="conjugate.distributions.Nakagami--source--__codelineno-0-1541"></a><span class="sd">            label=["m=0.5", "m=1.0", "m=2.0"],</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1542"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1542" name="conjugate.distributions.Nakagami--source--__codelineno-0-1542"></a><span class="sd">        )</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1543"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1543" name="conjugate.distributions.Nakagami--source--__codelineno-0-1543"></a><span class="sd">        ax.legend()</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1544"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1544" name="conjugate.distributions.Nakagami--source--__codelineno-0-1544"></a><span class="sd">        ```</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1545"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1545" name="conjugate.distributions.Nakagami--source--__codelineno-0-1545"></a>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1546"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1546" name="conjugate.distributions.Nakagami--source--__codelineno-0-1546"></a><span class="sd">    """</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1547"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1547" name="conjugate.distributions.Nakagami--source--__codelineno-0-1547"></a>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1548"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1548" name="conjugate.distributions.Nakagami--source--__codelineno-0-1548"></a>    <span class="n">m</span><span class="p">:</span> <span class="n">PositiveReal</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1549"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1549" name="conjugate.distributions.Nakagami--source--__codelineno-0-1549"></a>    <span class="n">omega</span><span class="p">:</span> <span class="n">PositiveReal</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1550"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1550" name="conjugate.distributions.Nakagami--source--__codelineno-0-1550"></a>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1551"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1551" name="conjugate.distributions.Nakagami--source--__codelineno-0-1551"></a>    <span class="nd">@property</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1552"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1552" name="conjugate.distributions.Nakagami--source--__codelineno-0-1552"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">dist</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1553"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1553" name="conjugate.distributions.Nakagami--source--__codelineno-0-1553"></a>        <span class="c1"># scipy uses a scale on x, so the spread parameter omega with</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1554"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1554" name="conjugate.distributions.Nakagami--source--__codelineno-0-1554"></a>        <span class="c1"># E[x^2] = omega corresponds to scale = sqrt(omega)</span>
+</span><span id="conjugate.distributions.Nakagami--source--__span-0-1555"><a id="conjugate.distributions.Nakagami--source--__codelineno-0-1555" name="conjugate.distributions.Nakagami--source--__codelineno-0-1555"></a>        <span class="k">return</span> <span class="n">stats</span><span class="o">.</span><span class="n">nakagami</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">m</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">omega</span><span class="o">**</span><span class="mf">0.5</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
               </details>
 

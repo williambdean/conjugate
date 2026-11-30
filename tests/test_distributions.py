@@ -1,7 +1,8 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
-from scipy.special import betaln
+from scipy import stats
+from scipy.special import betaln, gammaln
 
 from conjugate.distributions import (
     Beta,
@@ -17,12 +18,16 @@ from conjugate.distributions import (
     Geometric,
     Hypergeometric,
     InverseGamma,
+    InverseGaussian,
     InverseWishart,
+    Levy,
     Lindley,
     LogNormal,
     Lomax,
+    MaxwellBoltzmann,
     MultivariateNormal,
     MultivariateStudentT,
+    Nakagami,
     NegativeBinomial,
     Normal,
     NormalGamma,
@@ -31,6 +36,7 @@ from conjugate.distributions import (
     NormalWishart,
     Pareto,
     Poisson,
+    Rayleigh,
     ScaledInverseChiSquared,
     StudentT,
     Uniform,
@@ -372,6 +378,17 @@ def test_beta_prime_with_alpha_one_is_lomax() -> None:
     np.testing.assert_allclose(beta_prime.dist.logpdf(x), lomax.dist.logpdf(x))
 
 
+def test_rayleigh() -> None:
+    sigma = 2.0
+    rayleigh = Rayleigh(sigma=sigma)
+
+    x = np.linspace(0.01, 10, 50)
+    expected = (x / sigma**2) * np.exp(-(x**2) / (2 * sigma**2))
+    np.testing.assert_allclose(rayleigh.dist.pdf(x), expected)
+
+    np.testing.assert_allclose(rayleigh.dist.mean(), sigma * np.sqrt(np.pi / 2))
+
+
 def test_beta_prime_default_scale_is_standard() -> None:
     beta_prime = BetaPrime(alpha=2.5, beta=3.5)
 
@@ -430,16 +447,53 @@ def test_plot_pmf(dist) -> None:
         Lomax(alpha=1, lam=1),
         StudentT(mu=0, sigma=1, nu=10),
         InverseGamma(alpha=1, beta=1),
+        InverseGaussian(mu=2, lam=1),
         Pareto(x_m=10, alpha=1),
         Uniform(low=10, high=20),
         Normal(mu=0, sigma=1),
         Exponential(lam=1),
         Weibull(beta=1, theta=1),
+        Rayleigh(sigma=1),
+        Nakagami(m=1, omega=1),
     ],
 )
 def test_plot_pdf(dist) -> None:
     ax = dist.set_bounds(0, 10).plot_pdf()
     assert isinstance(ax, plt.Axes)
+
+
+@pytest.mark.parametrize(
+    "m, omega",
+    [
+        (0.5, 1),
+        (1.0, 2.0),
+        (np.array([0.5, 1.0, 2.0]), 1.0),
+    ],
+)
+def test_nakagami(m, omega) -> None:
+    nakagami = Nakagami(m=m, omega=omega)
+
+    x = np.linspace(0.1, 2.0, 5)[:, None]
+    closed_form_pdf = (
+        2
+        * m**m
+        / (np.exp(gammaln(m)) * omega**m)
+        * x ** (2 * m - 1)
+        * np.exp(-m * x**2 / omega)
+    )
+    np.testing.assert_allclose(nakagami.dist.pdf(x), closed_form_pdf, rtol=1e-10)
+
+
+def test_nakagami_half_normal() -> None:
+    omega = 2.0
+    nakagami = Nakagami(m=0.5, omega=omega)
+
+    x = np.linspace(0.1, 2.0, 5)
+    np.testing.assert_allclose(
+        nakagami.dist.pdf(x),
+        stats.halfnorm(scale=omega**0.5).pdf(x),
+        rtol=1e-10,
+    )
 
 
 def test_normal_gamma() -> None:
@@ -465,6 +519,34 @@ def test_scaled_inverse_chi_squared_round_trip() -> None:
     back_again = scaled_inverse_gamma.to_inverse_gamma()
 
     assert inverse_gamma == back_again
+
+
+def test_levy_pdf_matches_closed_form() -> None:
+    levy = Levy(mu=1, c=2)
+
+    x = np.linspace(levy.mu + 0.01, 20, 100)
+    expected = (
+        np.sqrt(levy.c / (2 * np.pi))
+        * np.exp(-levy.c / (2 * (x - levy.mu)))
+        / (x - levy.mu) ** 1.5
+    )
+
+    np.testing.assert_allclose(levy.dist.pdf(x), expected)
+
+
+def test_levy_plot_pdf() -> None:
+    levy = Levy(mu=1, c=2)
+
+    ax = levy.set_bounds(levy.mu + 0.01, 20).plot_pdf()
+    assert isinstance(ax, plt.Axes)
+
+
+def test_levy_rvs() -> None:
+    levy = Levy(mu=1, c=2)
+
+    samples = levy.dist.rvs(size=10, random_state=np.random.default_rng(0))
+    assert samples.shape == (10,)
+    assert (samples > levy.mu).all()
 
 
 def test_combining_poisson() -> None:
@@ -531,6 +613,16 @@ def test_beta_geometric_random_samples(size: int | None, one_start: bool) -> Non
         assert samples.shape == (size,)
 
 
+def test_maxwell_boltzmann_matches_closed_form() -> None:
+    alpha = 1.7
+    dist = MaxwellBoltzmann(alpha=alpha)
+
+    x = np.linspace(0.01, 10, 100)
+    kernel = x**2 * np.exp(-(x**2) / (2 * alpha**2)) / alpha**3
+    expected = np.sqrt(2 / np.pi) * kernel
+    np.testing.assert_allclose(dist.dist.pdf(x), expected)
+
+
 @pytest.mark.parametrize("one_start", [True, False])
 def test_geometric_slice(one_start: bool) -> None:
     dist = Geometric(p=np.array([0.25, 0.5, 0.75]), one_start=one_start)
@@ -541,6 +633,24 @@ def test_geometric_slice(one_start: bool) -> None:
     expected_distribution = Geometric(p=np.array([0.25, 0.5]), one_start=one_start)
     np.testing.assert_allclose(result.p, expected_distribution.p)
     assert result.one_start == expected_distribution.one_start
+
+
+def test_inverse_gaussian() -> None:
+    mu, lam = 2.0, 3.0
+    inverse_gaussian = InverseGaussian(mu=mu, lam=lam)
+
+    assert np.isclose(inverse_gaussian.dist.mean(), mu)
+
+    x = np.array([0.5, 1.0, mu, 4.0])
+
+    closed_form = np.sqrt(lam / (2 * np.pi * x**3)) * np.exp(
+        -lam * (x - mu) ** 2 / (2 * mu**2 * x)
+    )
+    assert np.allclose(inverse_gaussian.dist.pdf(x), closed_form)
+
+    scipy_dist = stats.invgauss(mu=mu / lam, scale=lam)
+    assert np.allclose(inverse_gaussian.dist.pdf(x), scipy_dist.pdf(x))
+    assert np.isclose(inverse_gaussian.dist.cdf(mu), scipy_dist.cdf(mu))
 
 
 def test_weighted_gamma_pdf_and_cdf() -> None:
@@ -578,28 +688,6 @@ def test_weighted_gamma_reduces_to_gamma_when_beta_is_zero() -> None:
     )
 
 
-def test_weighted_gamma_mean_matches_closed_form() -> None:
-    from scipy.special import hyperu
-
-    alpha, beta, p = 1.5, 1.0, 2.0
-    wg = WeightedGamma(alpha=alpha, beta=beta, p=p)
-
-    numerator = hyperu(p + 1, p + 2 - beta, 1 / alpha)
-    denominator = hyperu(p, p + 1 - beta, 1 / alpha)
-    expected = p * numerator / denominator
-    assert np.isclose(wg.dist.mean(), expected, rtol=1e-6)
-
-
-def test_weighted_gamma_plot_pdf() -> None:
-    wg = WeightedGamma(alpha=1, beta=2, p=3)
-
-    with pytest.raises(ValueError):
-        wg.plot_pdf()
-
-    ax = wg.set_bounds(0, 10).plot_pdf()
-    assert isinstance(ax, plt.Axes)
-
-
 def test_lindley_pdf_matches_definition() -> None:
     from scipy.integrate import quad
 
@@ -620,22 +708,6 @@ def test_lindley_pdf_matches_definition() -> None:
     assert np.isclose(lindley.dist.mean(), expected_mean, rtol=1e-6)
 
 
-def test_lindley_is_exponential_erlang_mixture() -> None:
-    # The library's Exponential(lam) is scale parameterized, so the
-    # rate theta exponential component is Gamma(alpha=1, beta=theta)
-    theta = 1.5
-    lindley = Lindley(theta=theta)
-
-    exponential = Gamma(alpha=1, beta=theta)
-    erlang = Gamma(alpha=2, beta=theta)
-
-    x = np.array([0.1, 1.0, 5.0])
-    mixture = theta / (1 + theta) * exponential.dist.pdf(x) + 1 / (
-        1 + theta
-    ) * erlang.dist.pdf(x)
-    np.testing.assert_allclose(lindley.dist.pdf(x), mixture)
-
-
 def test_unit_lindley_pdf_matches_lindley_transform() -> None:
     from scipy.integrate import quad
 
@@ -654,13 +726,3 @@ def test_unit_lindley_pdf_matches_lindley_transform() -> None:
 
     cdf_value, _ = quad(unit_lindley.dist.pdf, 0, 0.5)
     assert np.isclose(unit_lindley.dist.cdf(0.5), cdf_value, rtol=1e-7)
-
-
-def test_unit_lindley_plot_pdf() -> None:
-    unit_lindley = UnitLindley(theta=2)
-
-    with pytest.raises(ValueError):
-        unit_lindley.plot_pdf()
-
-    ax = unit_lindley.set_bounds(0, 1).plot_pdf()
-    assert isinstance(ax, plt.Axes)

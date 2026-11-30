@@ -18,6 +18,7 @@ from conjugate.distributions import (
     Hypergeometric,
     InverseGamma,
     InverseWishart,
+    Lindley,
     LogNormal,
     Lomax,
     MultivariateNormal,
@@ -33,9 +34,11 @@ from conjugate.distributions import (
     ScaledInverseChiSquared,
     StudentT,
     Uniform,
+    UnitLindley,
     VectorizedDist,
     VonMises,
     Weibull,
+    WeightedGamma,
     Wishart,
     get_beta_param_from_mean_and_alpha,
 )
@@ -538,3 +541,126 @@ def test_geometric_slice(one_start: bool) -> None:
     expected_distribution = Geometric(p=np.array([0.25, 0.5]), one_start=one_start)
     np.testing.assert_allclose(result.p, expected_distribution.p)
     assert result.one_start == expected_distribution.one_start
+
+
+def test_weighted_gamma_pdf_and_cdf() -> None:
+    from scipy.integrate import quad
+    from scipy.special import gamma as gamma_fn
+    from scipy.special import hyperu
+
+    alpha, beta, p = 1.0, 0.5, 2.0
+    wg = WeightedGamma(alpha=alpha, beta=beta, p=p)
+
+    theta = np.array([0.1, 1.0, 5.0])
+    expected = (
+        theta ** (p - 1)
+        * np.exp(-theta / alpha)
+        * (1 + theta) ** (-beta)
+        / (gamma_fn(p) * hyperu(p, p + 1 - beta, 1 / alpha))
+    )
+    np.testing.assert_allclose(wg.dist.pdf(theta), expected, rtol=1e-12)
+
+    integral, _ = quad(wg.dist.pdf, 0, np.inf, limit=200)
+    assert np.isclose(integral, 1.0)
+
+
+def test_weighted_gamma_reduces_to_gamma_when_beta_is_zero() -> None:
+    alpha, p = 2.0, 3.0
+    wg = WeightedGamma(alpha=alpha, beta=0.0, p=p)
+    gamma_dist = Gamma(alpha=p, beta=1 / alpha)
+
+    theta = np.array([0.1, 1.0, 5.0])
+    np.testing.assert_allclose(wg.dist.pdf(theta), gamma_dist.dist.pdf(theta))
+    np.testing.assert_allclose(
+        wg.dist.cdf(theta),
+        gamma_dist.dist.cdf(theta),
+        rtol=1e-8,
+    )
+
+
+def test_weighted_gamma_mean_matches_closed_form() -> None:
+    from scipy.special import hyperu
+
+    alpha, beta, p = 1.5, 1.0, 2.0
+    wg = WeightedGamma(alpha=alpha, beta=beta, p=p)
+
+    numerator = hyperu(p + 1, p + 2 - beta, 1 / alpha)
+    denominator = hyperu(p, p + 1 - beta, 1 / alpha)
+    expected = p * numerator / denominator
+    assert np.isclose(wg.dist.mean(), expected, rtol=1e-6)
+
+
+def test_weighted_gamma_plot_pdf() -> None:
+    wg = WeightedGamma(alpha=1, beta=2, p=3)
+
+    with pytest.raises(ValueError):
+        wg.plot_pdf()
+
+    ax = wg.set_bounds(0, 10).plot_pdf()
+    assert isinstance(ax, plt.Axes)
+
+
+def test_lindley_pdf_matches_definition() -> None:
+    from scipy.integrate import quad
+
+    theta = 1.5
+    lindley = Lindley(theta=theta)
+
+    x = np.array([0.1, 1.0, 5.0])
+    expected = theta**2 / (1 + theta) * (1 + x) * np.exp(-theta * x)
+    np.testing.assert_allclose(lindley.dist.pdf(x), expected)
+
+    integral, _ = quad(lindley.dist.pdf, 0, np.inf, limit=200)
+    assert np.isclose(integral, 1.0)
+
+    cdf_value, _ = quad(lindley.dist.pdf, 0, 2.0)
+    assert np.isclose(lindley.dist.cdf(2.0), cdf_value)
+
+    expected_mean = (theta + 2) / (theta * (1 + theta))
+    assert np.isclose(lindley.dist.mean(), expected_mean, rtol=1e-6)
+
+
+def test_lindley_is_exponential_erlang_mixture() -> None:
+    # The library's Exponential(lam) is scale parameterized, so the
+    # rate theta exponential component is Gamma(alpha=1, beta=theta)
+    theta = 1.5
+    lindley = Lindley(theta=theta)
+
+    exponential = Gamma(alpha=1, beta=theta)
+    erlang = Gamma(alpha=2, beta=theta)
+
+    x = np.array([0.1, 1.0, 5.0])
+    mixture = theta / (1 + theta) * exponential.dist.pdf(x) + 1 / (
+        1 + theta
+    ) * erlang.dist.pdf(x)
+    np.testing.assert_allclose(lindley.dist.pdf(x), mixture)
+
+
+def test_unit_lindley_pdf_matches_lindley_transform() -> None:
+    from scipy.integrate import quad
+
+    from conjugate.distributions import Lindley
+
+    theta = 2.0
+    unit_lindley = UnitLindley(theta=theta)
+    lindley = Lindley(theta=theta)
+
+    x = np.array([0.1, 0.5, 0.9])
+    transformed = lindley.dist.pdf(x / (1 - x)) / (1 - x) ** 2
+    np.testing.assert_allclose(unit_lindley.dist.pdf(x), transformed)
+
+    integral, _ = quad(unit_lindley.dist.pdf, 0, 1, limit=200)
+    assert np.isclose(integral, 1.0)
+
+    cdf_value, _ = quad(unit_lindley.dist.pdf, 0, 0.5)
+    assert np.isclose(unit_lindley.dist.cdf(0.5), cdf_value, rtol=1e-7)
+
+
+def test_unit_lindley_plot_pdf() -> None:
+    unit_lindley = UnitLindley(theta=2)
+
+    with pytest.raises(ValueError):
+        unit_lindley.plot_pdf()
+
+    ax = unit_lindley.set_bounds(0, 1).plot_pdf()
+    assert isinstance(ax, plt.Axes)

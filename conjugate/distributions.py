@@ -41,7 +41,7 @@ from typing import Any
 
 import numpy as np
 from scipy import stats
-from scipy.special import gammaln, i0
+from scipy.special import gamma, gammaln, hyperu, i0
 
 from conjugate._typing import NUMERIC, Natural, PositiveReal, Probability, Real
 from conjugate.plot import (
@@ -1470,3 +1470,132 @@ class Weibull(ContinuousPlotDistMixin, SliceMixin):
         k = self.beta
         lam = self.theta ** (1 / self.beta)
         return stats.weibull_min(c=k, scale=lam)
+
+
+class _weighted_gamma_gen(stats.rv_continuous):
+    """Kummer U based generator behind the WeightedGamma class."""
+
+    def _argcheck(self, p, alpha, beta):
+        return (p > 0) & (alpha > 0) & (beta >= 0)
+
+    def _pdf(self, x, p, alpha, beta):
+        z = 1 / alpha
+        normalizing_constant = gamma(p) * hyperu(p, p + 1 - beta, z)
+        return (
+            x ** (p - 1)
+            * np.exp(-x / alpha)
+            * (1 + x) ** (-beta)
+            / normalizing_constant
+        )
+
+
+class _lindley_gen(stats.rv_continuous):
+    """Custom generator behind the Lindley class."""
+
+    def _argcheck(self, theta):
+        return theta > 0
+
+    def _pdf(self, x, theta):
+        return theta**2 / (1 + theta) * (1 + x) * np.exp(-theta * x)
+
+    def _cdf(self, x, theta):
+        return 1 - (1 + theta + theta * x) / (1 + theta) * np.exp(-theta * x)
+
+
+class _unit_lindley_gen(stats.rv_continuous):
+    """Custom generator behind the UnitLindley class."""
+
+    def _argcheck(self, theta):
+        return theta > 0
+
+    def _pdf(self, x, theta):
+        exponential_term = np.exp(-theta * x / (1 - x))
+        return theta**2 / (1 + theta) * (1 - x) ** (-3) * exponential_term
+
+    def _cdf(self, x, theta):
+        return 1 - (1 + theta - x) / ((1 - x) * (1 + theta)) * np.exp(
+            -theta * x / (1 - x)
+        )
+
+
+_weighted_gamma_dist = _weighted_gamma_gen(name="weighted_gamma", a=0.0)
+_lindley_dist = _lindley_gen(name="lindley", a=0.0)
+_unit_lindley_dist = _unit_lindley_gen(name="unit_lindley", a=0.0, b=1.0)
+
+
+@dataclass
+class WeightedGamma(ContinuousPlotDistMixin, SliceMixin):
+    """Weighted gamma distribution.
+
+    A three parameter extension of the gamma distribution with
+    density proportional to
+
+    `theta^(p - 1) exp(-theta / alpha) (1 + theta)^(-beta)`
+
+    where `U` is the Kummer confluent hypergeometric function
+    (`scipy.special.hyperu`). The beta = 0 case reduces to the plain
+    Gamma distribution with shape `p` and scale `alpha`.
+
+    Serves as the conjugate prior for the Lindley and unit Lindley
+    likelihoods.
+
+    Args:
+        alpha: scale-like parameter, behaves like the gamma scale
+        beta: tail damping exponent on (1 + theta)
+        p: shape-like parameter, behaves like the gamma shape
+
+    """
+
+    alpha: PositiveReal
+    beta: NUMERIC
+    p: PositiveReal
+
+    @property
+    def dist(self):
+        return _weighted_gamma_dist(self.p, self.alpha, self.beta)
+
+
+@dataclass
+class Lindley(ContinuousPlotDistMixin, SliceMixin):
+    """Lindley distribution.
+
+    A one parameter lifetime distribution on [0, inf) with
+    density `theta^2 / (1 + theta) * (1 + x) * exp(-theta * x)`.
+
+    It is a mixture of an Exponential(theta) and an Erlang(2, theta)
+    with weights theta / (1 + theta) and 1 / (1 + theta), giving a
+    one parameter alternative to exponential and gamma likelihoods with
+    decreasing hazard.
+
+    Args:
+        theta: rate-like parameter
+
+    """
+
+    theta: PositiveReal
+
+    @property
+    def dist(self):
+        return _lindley_dist(self.theta)
+
+
+@dataclass
+class UnitLindley(ContinuousPlotDistMixin, SliceMixin):
+    """Unit Lindley distribution.
+
+    A one parameter distribution on (0, 1) obtained by transforming a
+    Lindley(theta) variate y with x = y / (1 + y). Density
+    `theta^2 / (1 + theta) * (1 - x)^(-3) exp(-theta x / (1 - x))`.
+
+    Useful for (0, 1) support data beyond the beta family.
+
+    Args:
+        theta: rate-like parameter
+
+    """
+
+    theta: PositiveReal
+
+    @property
+    def dist(self):
+        return _unit_lindley_dist(self.theta)

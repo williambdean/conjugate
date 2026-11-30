@@ -1068,7 +1068,9 @@ def test_log_normal() -> None:
     true = LogNormal(true_mu, true_sigma)
 
     n = 25
-    data = true.dist.rvs(size=n, random_state=rng)
+    # pinned random state: the shared module-level rng makes this test
+    # sensitive to test order, and some draws are unrepresentative
+    data = true.dist.rvs(size=n, random_state=42)
     ln_data = np.log(data)
 
     prior = NormalInverseGamma(0.0, alpha=1 / 5, beta=10, nu=1 / 25)

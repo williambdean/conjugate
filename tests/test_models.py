@@ -70,6 +70,8 @@ from conjugate.models import (
     pareto_gamma,
     poisson_gamma,
     poisson_gamma_predictive,
+    rayleigh_gamma,
+    rayleigh_gamma_predictive,
     uniform_pareto,
     weibull_inverse_gamma_known_shape,
 )
@@ -367,6 +369,71 @@ def test_exponential_gamma_predictive_matches_marginal_integral() -> None:
             np.inf,
         )
         assert np.isclose(predictive.dist.pdf(x), marginal_pdf, rtol=1e-7)
+
+
+def test_rayleigh_gamma() -> None:
+    data = [1.0, 2.0, 3.0]
+
+    n = len(data)
+    x2_total = sum(x**2 for x in data)
+
+    prior = Gamma(alpha=2, beta=3)
+    posterior = rayleigh_gamma(n=n, x2_total=x2_total, prior=prior)
+
+    assert isinstance(posterior, Gamma)
+    assert posterior == Gamma(alpha=5, beta=3 + x2_total / 2)
+
+    posterior_predictive = rayleigh_gamma_predictive(distribution=posterior)
+
+    assert isinstance(posterior_predictive, Lomax)
+    assert posterior_predictive == Lomax(alpha=posterior.alpha, lam=posterior.beta)
+
+
+def test_rayleigh_gamma_posterior_matches_direct_integration() -> None:
+    from scipy.integrate import quad
+
+    data = np.array([0.5, 1.2, 2.1, 0.7])
+
+    n = len(data)
+    x2_total = (data**2).sum()
+
+    prior = Gamma(alpha=2.5, beta=1.5)
+    posterior = rayleigh_gamma(n=n, x2_total=x2_total, prior=prior)
+
+    def unnorm_posterior(theta: np.ndarray | float) -> np.ndarray | float:
+        likelihood = theta**n * np.exp(-theta * x2_total / 2)
+        return likelihood * prior.dist.pdf(theta)
+
+    denominator, _ = quad(unnorm_posterior, 0.0, np.inf)
+    expected_mean_num, _ = quad(
+        lambda theta: theta * unnorm_posterior(theta), 0.0, np.inf
+    )
+    expected_mean = expected_mean_num / denominator
+
+    np.testing.assert_allclose(posterior.dist.mean(), expected_mean)
+
+
+def test_rayleigh_gamma_predictive_matches_marginal_integral() -> None:
+    from scipy.integrate import quad
+
+    alpha, beta = 4.0, 10.0
+    dist = Gamma(alpha=alpha, beta=beta)
+    predictive = rayleigh_gamma_predictive(distribution=dist)
+
+    assert predictive == Lomax(alpha=alpha, lam=beta)
+
+    for x in (0.1, 1.0, 5.0):
+        marginal_pdf, _ = quad(
+            lambda theta, x_val=x: (
+                theta * x_val * np.exp(-theta * x_val**2 / 2) * dist.dist.pdf(theta)
+            ),
+            0.0,
+            np.inf,
+        )
+        # The predictive is a Lomax distribution for Y = X^2 / 2
+        # so the pdf of X is f_Y(x^2 / 2) * x
+        predictive_pdf = predictive.dist.pdf(x**2 / 2) * x
+        assert np.isclose(predictive_pdf, marginal_pdf, rtol=1e-7)
 
 
 def test_normal_known_variance() -> None:

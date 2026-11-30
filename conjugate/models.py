@@ -17,6 +17,7 @@
 - Exponential
 - Gamma
 - Inverse Gamma
+- Inverse Gaussian
 - Linear Regression (Normal)
 - Log Normal
 - Multivariate Normal
@@ -57,6 +58,7 @@ from conjugate.distributions import (
     Geometric,
     Hypergeometric,
     InverseGamma,
+    InverseGaussian,
     InverseWishart,
     LogNormal,
     Lomax,
@@ -2245,3 +2247,84 @@ def weibull_inverse_gamma_known_shape(
     beta_post = prior.beta + x_beta_total
 
     return InverseGamma(alpha=alpha_post, beta=beta_post)
+
+
+@add_associated_likelihood(InverseGaussian)
+@validate_prior_type
+def inverse_gaussian_known_shape(
+    *,
+    x_total: NUMERIC,
+    n: NUMERIC,
+    lam: NUMERIC,
+    prior: Normal,
+) -> Normal:
+    """Posterior distribution for an inverse gaussian likelihood with a known shape and a normal prior on the reciprocal mean.
+
+    The likelihood is parameterized with `phi = 1 / m` where `m` is the mean
+    of the inverse gaussian
+
+        f(x | phi, lam) = sqrt(lam / (2 pi x^3)) exp(-lam / (2 x) (x phi - 1)^2)
+
+    which leads to a likelihood proportional to
+
+        exp(-lam / 2 (phi^2 x_total - 2 phi n))
+
+    A normal prior on `phi` is then conjugate.
+
+    Args:
+        x_total: sum of all outcomes
+        n: total number of samples in x_total
+        lam: known shape parameter
+        prior: Normal prior for the reciprocal mean `phi = 1 / m`
+
+    Returns:
+        Normal posterior distribution for the reciprocal mean
+
+    Examples:
+        Constructed example
+
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.distributions import InverseGaussian, Normal
+        from conjugate.models import inverse_gaussian_known_shape
+
+        true_phi = 0.5
+        known_lam = 2.5
+        true = InverseGaussian(mu=1 / true_phi, lam=known_lam)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = Normal(0.5, 1)
+
+        posterior = inverse_gaussian_known_shape(
+            n=n_samples,
+            x_total=data.sum(),
+            lam=known_lam,
+            prior=prior,
+        )
+
+        bound = 1.5
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, bound).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, bound).plot_pdf(ax=ax, label="prior")
+        ax.axvline(true_phi, color="black", linestyle="--", label="true phi")
+        ax.legend()
+        ```
+        <!--
+        plt.savefig("./docs/images/docstrings/inverse_gaussian_known_shape.png")
+        plt.close()
+        -->
+
+        ![inverse_gaussian_known_shape](./images/docstrings/inverse_gaussian_known_shape.png)
+
+    """
+    prior_precision = 1 / prior.sigma**2
+
+    precision_post = prior_precision + lam * x_total
+    mu_post = (lam * n + prior_precision * prior.mu) / precision_post
+
+    return Normal(mu=mu_post, sigma=precision_post**-0.5)

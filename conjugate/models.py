@@ -17,6 +17,7 @@
 - Exponential
 - Gamma
 - Inverse Gamma
+- Levy
 - Linear Regression (Normal)
 - Log Normal
 - Multivariate Normal
@@ -58,6 +59,7 @@ from conjugate.distributions import (
     Hypergeometric,
     InverseGamma,
     InverseWishart,
+    Levy,
     LogNormal,
     Lomax,
     Multinomial,
@@ -841,6 +843,63 @@ def inverse_gamma_known_rate(
     """
     alpha_post = prior.alpha + n * alpha
     beta_post = prior.beta + reciprocal_x_total
+
+    return Gamma(alpha=alpha_post, beta=beta_post)
+
+
+@add_associated_likelihood(Levy)
+@validate_prior_type
+def levy_gamma(
+    *,
+    reciprocal_x_total: NUMERIC,
+    n: NUMERIC,
+    prior: Gamma,
+) -> Gamma:
+    """Levy likelihood with a known location and unknown scale.
+
+    The scale c has a Gamma prior and the location mu is assumed to be
+    known, so the outcomes must all be greater than mu.
+
+    Args:
+        reciprocal_x_total: sum of the reciprocals of the deviations
+            of all outcomes from the known location
+        n: total number of samples in reciprocal_x_total
+        prior: Gamma prior on the scale
+
+    Returns:
+        Gamma posterior distribution
+
+    Example:
+        Constructed example
+
+        ```python
+        import numpy as np
+
+        import matplotlib.pyplot as plt
+
+        from conjugate.models import levy_gamma
+
+        mu_known = 1
+        data = np.array([2.0, 2.5, 4.0, 7.0])
+
+        prior = Gamma(2, 1)
+
+        posterior = levy_gamma(
+            n=len(data),
+            reciprocal_x_total=(1 / (data - mu_known)).sum(),
+            prior=prior,
+        )
+
+        bound = 5
+        ax = plt.subplot(111)
+        posterior.set_bounds(0, bound).plot_pdf(ax=ax, label="posterior")
+        prior.set_bounds(0, bound).plot_pdf(ax=ax, label="prior")
+        ax.legend()
+        ```
+
+    """
+    alpha_post = prior.alpha + n / 2
+    beta_post = prior.beta + reciprocal_x_total / 2
 
     return Gamma(alpha=alpha_post, beta=beta_post)
 

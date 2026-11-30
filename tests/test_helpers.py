@@ -10,6 +10,7 @@ from conjugate.helpers import (
     binomial_beta_inputs,
     categorical_dirichlet_inputs,
     exponential_gamma_inputs,
+    frechet_known_shape_inputs,
     gamma_inputs,
     # Products
     gamma_known_rate_inputs,
@@ -293,6 +294,17 @@ class TestWeibull:
         beta = 2.0
         result = weibull_inverse_gamma_known_shape_inputs(data, beta)
         expected = {"x_beta_total": 1**2 + 2**2 + 3**2, "n": 3}
+        assert result == expected
+
+
+class TestFrechet:
+    """Test Frechet helper functions."""
+
+    def test_frechet_known_shape_inputs(self):
+        data = [1, 2, 4]
+        alpha = 2.0
+        result = frechet_known_shape_inputs(data, alpha)
+        expected = {"x_inverse_alpha_total": 1 + 0.25 + 1 / 16, "n": 3}
         assert result == expected
 
 

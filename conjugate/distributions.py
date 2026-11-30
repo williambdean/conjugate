@@ -1627,6 +1627,57 @@ class MaxwellBoltzmann(ContinuousPlotDistMixin, SliceMixin):
         return stats.maxwell(scale=self.alpha)
 
 
+@dataclass
+class Frechet(ContinuousPlotDistMixin, SliceMixin):
+    """Frechet distribution.
+
+    <a href=https://en.wikipedia.org/wiki/Fr%C3%A9chet_distribution>Frechet Distribution</a>
+
+    Also known as the inverse Weibull distribution. scipy wraps it as
+    `invweibull`; the `frechet_r` and `frechet_l` aliases only exist in
+    older scipy versions.
+
+    The closed-form density with shape alpha and scale lam is
+
+        f(x) = alpha * lam^alpha * x^(-(alpha + 1)) * exp(-(lam / x)^alpha)
+
+    which matches `stats.invweibull(c=alpha, scale=lam)` exactly: the
+    scipy scale is the Frechet scale lam itself, unlike the Nakagami
+    class where the scipy scale is a transformed parameter.
+
+    Args:
+        alpha: shape parameter
+        lam: scale parameter
+
+    Example:
+        ```python
+        import matplotlib.pyplot as plt
+        import numpy as np
+
+        from conjugate.distributions import Frechet
+
+        alpha = np.array([1.0, 2.0, 5.0])
+        lam = 1
+
+        distribution = Frechet(alpha=alpha, lam=lam)
+        ax = distribution.set_bounds(0, 2.5).plot_pdf(
+            label=["alpha=1", "alpha=2", "alpha=5"],
+        )
+        ax.legend()
+        ```
+
+    """
+
+    alpha: PositiveReal
+    lam: PositiveReal
+
+    @property
+    def dist(self):
+        # scipy's invweibull with shape c = alpha and scale = lam gives
+        # exactly the Frechet density above; no reparameterization needed
+        return stats.invweibull(c=self.alpha, scale=self.lam)
+
+
 class _weighted_gamma_gen(stats.rv_continuous):
     """Kummer U based generator behind the WeightedGamma class."""
 

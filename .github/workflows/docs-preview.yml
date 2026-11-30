@@ -1,0 +1,66 @@
+name: Docs Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: docs-preview-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    # forks cannot push with the default token, so previews are
+    # limited to same-repo pull requests
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install mkdocs mkdocs-marimo mkdocs-material mkdocs-markdownextradata-plugin mkdocs-git-revision-date-localized-plugin "mkdocstrings[python]"
+      - run: mkdocs build --site-dir preview-site
+      - name: Push preview to gh-pages subdirectory
+        run: |
+          git clone --depth 1 --branch gh-pages \
+            https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git \
+            gh-pages-repo
+          cd gh-pages-repo
+          rm -rf preview/${{ github.event.number }}
+          mkdir -p preview/${{ github.event.number }}
+          cp -R ../preview-site/. preview/${{ github.event.number }}/
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A preview/${{ github.event.number }}
+          git commit -m "docs preview for PR ${{ github.event.number }}" || echo "nothing changed"
+          git push
+      - name: Comment preview URL
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr comment ${{ github.event.number }} \
+            --body "Docs preview: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/preview/${{ github.event.number }}/"
+
+  cleanup-preview:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          git clone --depth 1 --branch gh-pages \
+            https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git \
+            gh-pages-repo
+          cd gh-pages-repo
+          git rm -rf preview/${{ github.event.number }} || echo "no preview to clean"
+          git commit -m "remove docs preview for PR ${{ github.event.number }}" || echo "nothing to remove"
+          git push

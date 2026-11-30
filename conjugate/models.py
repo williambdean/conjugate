@@ -1690,6 +1690,105 @@ def pareto_gamma(
     return Gamma(alpha=alpha_post, beta=beta_post)
 
 
+@add_associated_likelihood(Pareto)
+@validate_prior_type
+def pareto_pareto_known_shape(
+    *,
+    n: NUMERIC,
+    x_min: NUMERIC,
+    alpha: NUMERIC,
+    prior: Pareto,
+) -> Pareto:
+    """Posterior distribution for a pareto likelihood with a known shape
+    and a pareto prior on the minimum value x_m.
+
+    The parameter x_m is unknown and the shape alpha is assumed known.
+
+    With a `Pareto(x_m, alpha)` likelihood, the likelihood contribution of
+    the unknown minimum x_m is proportional to
+
+        x_m ** (alpha * n) * 1{x_m <= x_min}
+
+    where x_min = min(x_i) is the minimum of the observed data. Combined
+    with a `Pareto(a, b)` prior on x_m, the posterior is proportional to
+
+        x_m ** (alpha * n - a - 1) * 1{b <= x_m <= x_min}
+
+    which is a pareto density with shape `a - alpha * n` truncated to the
+    support [b, x_min]. Properness of the pareto-form posterior requires
+    `a > alpha * n` (Fink's constraint).
+
+    Note:
+        The upper bound of the posterior support depends on the data
+        through x_min, which the returned Pareto distribution cannot
+        carry. The returned distribution has the correct shape and lower
+        bound, but its support extends above x_min. Densities evaluated
+        above x_min are extraneous and should be restricted to the
+        interval [prior.x_m, x_min], renormalizing by the returned
+        distribution's cdf at x_min when needed.
+
+    Args:
+        n: number of samples
+        x_min: minimum value of the observed data, min(x_i)
+        alpha: known shape parameter of the pareto likelihood
+        prior: Pareto prior on the minimum value x_m
+
+    Returns:
+        Pareto posterior distribution, proportional to the posterior
+        truncated to the support [prior.x_m, x_min]
+
+    Raises:
+        ValueError: if prior.alpha <= alpha * n since the pareto-form
+            posterior is not proper, or if x_min < prior.x_m since the
+            data would be impossible under the prior support
+
+    Examples:
+        Get the posterior for this model with simulated data:
+
+        ```python
+        import numpy as np
+
+        from conjugate.distributions import Pareto
+        from conjugate.models import pareto_pareto_known_shape
+
+        true_x_m = 1
+        known_alpha = 2
+        true = Pareto(x_m=true_x_m, alpha=known_alpha)
+
+        n_samples = 15
+        data = true.dist.rvs(size=n_samples, random_state=42)
+
+        prior = Pareto(x_m=1, alpha=100)
+
+        posterior = pareto_pareto_known_shape(
+            n=n_samples,
+            x_min=data.min(),
+            alpha=known_alpha,
+            prior=prior,
+        )
+        ```
+
+    """
+    alpha_post = prior.alpha - alpha * n
+
+    if np.any(alpha_post <= 0):
+        msg = (
+            "The prior alpha must be greater than alpha * n for a proper "
+            f"posterior, got prior alpha {prior.alpha} and alpha * n "
+            f"{alpha * n}."
+        )
+        raise ValueError(msg)
+
+    if np.any(x_min < prior.x_m):
+        msg = (
+            "The minimum of the data must be at least the prior minimum "
+            f"x_m, got x_min {x_min} and prior x_m {prior.x_m}."
+        )
+        raise ValueError(msg)
+
+    return Pareto(x_m=prior.x_m, alpha=alpha_post)
+
+
 @add_associated_likelihood(Gamma)
 @validate_prior_type
 def gamma(

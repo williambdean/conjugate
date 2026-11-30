@@ -1513,3 +1513,43 @@ class Rayleigh(ContinuousPlotDistMixin, SliceMixin):
     @property
     def dist(self):
         return stats.rayleigh(scale=self.sigma)
+
+
+@dataclass
+class Nakagami(ContinuousPlotDistMixin, SliceMixin):
+    """Nakagami distribution.
+
+    <a href=https://en.wikipedia.org/wiki/Nakagami_distribution>Nakagami Distribution</a>
+    <a href=https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.nakagami.html>Scipy Docmentation</a>
+
+    Args:
+        m: shape parameter, at least 0.5
+        omega: spread parameter
+
+    Example:
+        ```python
+        import matplotlib.pyplot as plt
+        import numpy as np
+
+        from conjugate.distributions import Nakagami
+
+        m = np.array([0.5, 1.0, 2.0])
+        omega = 1
+
+        distribution = Nakagami(m=m, omega=omega)
+        ax = distribution.set_bounds(0, 2.5).plot_pdf(
+            label=["m=0.5", "m=1.0", "m=2.0"],
+        )
+        ax.legend()
+        ```
+
+    """
+
+    m: PositiveReal
+    omega: PositiveReal
+
+    @property
+    def dist(self):
+        # scipy uses a scale on x, so the spread parameter omega with
+        # E[x^2] = omega corresponds to scale = sqrt(omega)
+        return stats.nakagami(self.m, scale=self.omega**0.5)

@@ -57,6 +57,7 @@ from conjugate.models import (
     multivariate_normal_known_precision,
     multivariate_normal_known_precision_predictive,
     multivariate_normal_predictive,
+    nakagami_known_shape,
     negative_binomial_beta,
     negative_binomial_beta_predictive,
     normal,
@@ -821,6 +822,50 @@ def test_weibull_known_shape() -> None:
     posterior = weibull_inverse_gamma_known_shape(n=1, x_beta_total=1, prior=prior)
 
     assert isinstance(posterior, InverseGamma)
+
+
+def test_nakagami_known_shape() -> None:
+    data = np.array([0.5, 1.2, 2.0, 0.7, 1.9])
+
+    n = len(data)
+    x2_total = (data**2).sum()
+    m = 1.5
+
+    prior = InverseGamma(2, 3)
+    posterior = nakagami_known_shape(x2_total=x2_total, n=n, m=m, prior=prior)
+
+    assert isinstance(posterior, InverseGamma)
+    assert posterior == InverseGamma(alpha=2 + m * n, beta=3 + m * x2_total)
+
+
+def test_nakagami_known_shape_matches_direct_integration() -> None:
+    from scipy.integrate import quad
+
+    data = np.array([0.5, 1.2, 2.0, 0.7, 1.9])
+
+    n = len(data)
+    x2_total = (data**2).sum()
+    m = 1.5
+
+    prior = InverseGamma(2, 3)
+    posterior = nakagami_known_shape(x2_total=x2_total, n=n, m=m, prior=prior)
+
+    def likelihood(omega: np.ndarray) -> np.ndarray:
+        # Nakagami likelihood with known shape up to a constant
+        return omega ** (-m * n) * np.exp(-m * x2_total / omega)
+
+    def unnormalized_pdf(omega: float) -> float:
+        return prior.dist.pdf(omega) * likelihood(omega)
+
+    normalizing_constant, _ = quad(unnormalized_pdf, 0, np.inf)
+
+    for omega in (0.5, 1.0, 2.0, 5.0):
+        direct_pdf = unnormalized_pdf(omega) / normalizing_constant
+        assert np.isclose(
+            posterior.dist.pdf(omega),
+            direct_pdf,
+            rtol=1e-7,
+        )
 
 
 def test_geometric_beta_predictive() -> None:

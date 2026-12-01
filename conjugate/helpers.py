@@ -436,10 +436,20 @@ def multinomial_dirichlet_inputs(x: NUMERIC) -> dict:
     """Extract sufficient statistics for multinomial_dirichlet model.
 
     Args:
-        x: Observed counts for each category (array-like)
+        x: Observed counts for each category (array-like). Pass counts
+            already grouped by category, not raw category labels.
 
     Returns:
         Dict with key 'x' for use with multinomial_dirichlet()
+
+    Example:
+        ```python
+        from conjugate.helpers import multinomial_dirichlet_inputs
+
+        counts = [5, 3, 8, 2]
+        multinomial_dirichlet_inputs(counts)
+        # {'x': [5, 3, 8, 2]}
+        ```
     """
     return {"x": x}
 

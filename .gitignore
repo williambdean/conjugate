@@ -1,5 +1,6 @@
 __marimo__
 layouts/
+worktrees/
 
 .python-version
 *.DS_Store

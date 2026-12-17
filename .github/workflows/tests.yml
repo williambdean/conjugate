@@ -14,8 +14,8 @@ jobs:
     outputs:
       src: ${{ steps.filter.outputs.src }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: dorny/paths-filter@v4.0.3
         id: filter
         with:
           filters: |
@@ -37,9 +37,9 @@ jobs:
             python-version: "3.13"
 
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@v7.0.1
     - name: Install uv
-      uses: astral-sh/setup-uv@v6
+      uses: astral-sh/setup-uv@v6.8.0
     - name: Run tests on Python ${{ matrix.python-version }}
       run: uv run --python ${{ matrix.python-version }} pytest tests
     - name: Upload coverage reports to Codecov

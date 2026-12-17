@@ -140,6 +140,12 @@ class TestNormalVariants:
         expected = {"x_total": 7.5, "x2_total": 20.75, "n": 3}
         assert result == expected
 
+    def test_normal_known_mean_inputs_with_mu(self):
+        data = np.array([1.5, 2.5, 3.5])
+        result = normal_known_mean_inputs(data, mu=2.0)
+        expected = {"x_total": 7.5, "x2_total": 20.75, "n": 3, "mu": 2.0}
+        assert result == expected
+
     def test_normal_known_variance_inputs(self):
         data = [2, 4, 6]
         result = normal_known_variance_inputs(data)

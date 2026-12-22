@@ -487,6 +487,7 @@ def normal_inputs(
 def normal_known_mean_inputs(
     x: NUMERIC,
     *,
+    mu: NUMERIC | None = None,
     sum_fn: Callable | None = None,
     len_fn: Callable | None = None,
     power_fn: Callable | None = None,
@@ -495,12 +496,13 @@ def normal_known_mean_inputs(
 
     Args:
         x: Observations (array-like or scalar)
+        mu: Known mean. If provided, it is included in the returned dict.
         sum_fn: Function to sum elements, defaults to np.sum
         len_fn: Function to count elements, defaults to size via np.atleast_1d
         power_fn: Function for element-wise power, defaults to np.power
 
     Returns:
-        Dict with keys 'x_total', 'x2_total', and 'n'
+        Dict with keys 'x_total', 'x2_total', 'n', and 'mu' (if provided)
     """
     if sum_fn is None:
         sum_fn = _default_sum
@@ -509,11 +511,16 @@ def normal_known_mean_inputs(
     if power_fn is None:
         power_fn = _default_power
 
-    return {
+    result = {
         "x_total": sum_fn(x),
         "x2_total": sum_fn(power_fn(x, 2)),
         "n": len_fn(x),
     }
+
+    if mu is not None:
+        result["mu"] = mu
+
+    return result
 
 
 def normal_known_variance_inputs(

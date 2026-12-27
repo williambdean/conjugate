@@ -33,6 +33,7 @@ from conjugate.helpers import (
     # Normal variants
     normal_inputs,
     normal_known_mean_inputs,
+    normal_known_precision_inputs,
     normal_known_variance_inputs,
     # Operation bundles
     numpy_ops,
@@ -144,6 +145,24 @@ class TestNormalVariants:
         data = [2, 4, 6]
         result = normal_known_variance_inputs(data)
         expected = {"x_total": 12, "n": 3}
+        assert result == expected
+
+    def test_normal_known_variance_inputs_with_var(self):
+        data = [2, 4, 6]
+        result = normal_known_variance_inputs(data, var=0.5)
+        expected = {"x_total": 12, "n": 3, "var": 0.5}
+        assert result == expected
+
+    def test_normal_known_precision_inputs(self):
+        data = [2, 4, 6]
+        result = normal_known_precision_inputs(data)
+        expected = {"x_total": 12, "n": 3}
+        assert result == expected
+
+    def test_normal_known_precision_inputs_with_precision(self):
+        data = [2, 4, 6]
+        result = normal_known_precision_inputs(data, precision=2.0)
+        expected = {"x_total": 12, "n": 3, "precision": 2.0}
         assert result == expected
 
     def test_log_normal_inputs(self):
@@ -569,6 +588,40 @@ class TestIntegrationWithModels:
         # From model: alpha_post = prior.alpha + x
         expected_alpha = np.array([1 + 5, 1 + 3, 1 + 8, 1 + 2])  # [6, 4, 9, 3]
         np.testing.assert_array_equal(posterior.alpha, expected_alpha)
+
+    def test_normal_known_variance_integration(self):
+        """Known variance passed to the helper is forwarded to the model."""
+        from conjugate.distributions import Normal
+        from conjugate.models import normal_known_variance
+
+        data = [2.3, 1.9, 2.7, 2.1, 2.5]
+        prior = Normal(mu=0, sigma=1)
+
+        inputs = normal_known_variance_inputs(data, var=0.5)
+        posterior = normal_known_variance(**inputs, prior=prior)
+
+        expected = normal_known_variance(
+            **normal_known_variance_inputs(data), var=0.5, prior=prior
+        )
+        assert posterior.mu == pytest.approx(expected.mu)
+        assert posterior.sigma == pytest.approx(expected.sigma)
+
+    def test_normal_known_precision_integration(self):
+        """Known precision passed to the helper is forwarded to the model."""
+        from conjugate.distributions import Normal
+        from conjugate.models import normal_known_precision
+
+        data = [2.3, 1.9, 2.7, 2.1, 2.5]
+        prior = Normal(mu=0, sigma=1)
+
+        inputs = normal_known_precision_inputs(data, precision=2.0)
+        posterior = normal_known_precision(**inputs, prior=prior)
+
+        expected = normal_known_precision(
+            **normal_known_precision_inputs(data), precision=2.0, prior=prior
+        )
+        assert posterior.mu == pytest.approx(expected.mu)
+        assert posterior.sigma == pytest.approx(expected.sigma)
 
 
 class TestEdgeCases:

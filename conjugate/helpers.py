@@ -519,6 +519,7 @@ def normal_known_mean_inputs(
 def normal_known_variance_inputs(
     x: NUMERIC,
     *,
+    var: NUMERIC | None = None,
     sum_fn: Callable | None = None,
     len_fn: Callable | None = None,
 ) -> dict:
@@ -526,26 +527,33 @@ def normal_known_variance_inputs(
 
     Args:
         x: Observations (array-like or scalar)
+        var: Known variance. If provided, it is included in the result so the
+            output can be passed straight to normal_known_variance()
         sum_fn: Function to sum elements, defaults to np.sum
         len_fn: Function to count elements, defaults to size via np.atleast_1d
 
     Returns:
-        Dict with keys 'x_total' and 'n'
+        Dict with keys 'x_total' and 'n', plus 'var' if var is provided
     """
     if sum_fn is None:
         sum_fn = _default_sum
     if len_fn is None:
         len_fn = _default_len
 
-    return {
+    result = {
         "x_total": sum_fn(x),
         "n": len_fn(x),
     }
+    if var is not None:
+        result["var"] = var
+
+    return result
 
 
 def normal_known_precision_inputs(
     x: NUMERIC,
     *,
+    precision: NUMERIC | None = None,
     sum_fn: Callable | None = None,
     len_fn: Callable | None = None,
 ) -> dict:
@@ -553,21 +561,27 @@ def normal_known_precision_inputs(
 
     Args:
         x: Observations (array-like or scalar)
+        precision: Known precision. If provided, it is included in the result so
+            the output can be passed straight to normal_known_precision()
         sum_fn: Function to sum elements, defaults to np.sum
         len_fn: Function to count elements, defaults to size via np.atleast_1d
 
     Returns:
-        Dict with keys 'x_total' and 'n'
+        Dict with keys 'x_total' and 'n', plus 'precision' if precision is provided
     """
     if sum_fn is None:
         sum_fn = _default_sum
     if len_fn is None:
         len_fn = _default_len
 
-    return {
+    result = {
         "x_total": sum_fn(x),
         "n": len_fn(x),
     }
+    if precision is not None:
+        result["precision"] = precision
+
+    return result
 
 
 # =============================================================================

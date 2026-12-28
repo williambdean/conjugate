@@ -1,5 +1,7 @@
 """Tests for conjugate.helpers module."""
 
+import sys
+
 import numpy as np
 import pytest
 
@@ -432,22 +434,29 @@ class TestOperationBundles:
         assert set(result.keys()) == expected_keys
 
 
-@pytest.mark.skipif(True, reason="PyTensor not required for core functionality")
 class TestPyTensorOps:
-    """Test PyTensor operations (skipped if PyTensor not available)."""
+    """Test lazy loading and symbolic operations."""
 
-    def test_pytensor_ops_lazy_import(self):
-        # This should not fail even if PyTensor is not installed
-        # The actual import happens when accessing items
-        assert hasattr(pytensor_ops, "_ops")
+    def test_pytensor_ops_import_error(self, monkeypatch):
+        monkeypatch.setattr(pytensor_ops, "_ops", None)
+        monkeypatch.setitem(sys.modules, "pytensor.tensor", None)
 
-    def test_pytensor_ops_import_error(self):
-        # Reset the lazy loader
-        pytensor_ops._ops = None
-
-        # This should raise ImportError when PyTensor is not available
         with pytest.raises(ImportError, match="PyTensor is not installed"):
             _ = pytensor_ops["sum_fn"]
+
+    def test_pytensor_ops_with_poisson_gamma(self):
+        pytensor = pytest.importorskip("pytensor")
+
+        for key in ("sum_fn", "len_fn", "prod_fn"):
+            assert callable(pytensor_ops[key])
+
+        data = pytensor.tensor.vector()
+        ops = {key: pytensor_ops[key] for key in ("sum_fn", "len_fn")}
+        inputs = poisson_gamma_inputs(data, **ops)
+        stats = pytensor.function([data], [inputs["x_total"], inputs["n"]])
+
+        assert stats([1, 2, 3, 4, 5]) == [15, 5]
+        assert stats([3, 5]) == [8, 2]
 
 
 class TestIntegrationWithModels:

@@ -18,7 +18,8 @@ For PyTensor compatibility:
     ```python
     from conjugate.helpers import poisson_gamma_inputs, pytensor_ops
 
-    inputs = poisson_gamma_inputs(observations, **pytensor_ops)
+    ops = {key: pytensor_ops[key] for key in ("sum_fn", "len_fn")}
+    inputs = poisson_gamma_inputs(observations, **ops)
     ```
 """
 

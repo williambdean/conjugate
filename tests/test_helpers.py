@@ -79,6 +79,11 @@ class TestSimpleSumCount:
         expected = {"x_total": 7.6, "n": 4}
         assert result == expected
 
+    def test_gamma_known_shape_inputs_preserves_alpha(self):
+        alpha = np.array([1.5, 2.0])
+        result = gamma_known_shape_inputs([1, 2, 3], alpha=alpha)
+        assert result["alpha"] is alpha
+
 
 class TestSuccessTrialCounts:
     """Test functions that handle successes and trials."""
@@ -452,6 +457,16 @@ class TestPyTensorOps:
 
 class TestIntegrationWithModels:
     """Test that helpers work with actual model functions."""
+
+    def test_gamma_known_shape_integration(self):
+        from conjugate.distributions import Gamma
+        from conjugate.models import gamma_known_shape
+
+        inputs = gamma_known_shape_inputs([1, 2, 3], alpha=2.5)
+        posterior = gamma_known_shape(**inputs, prior=Gamma(1, 2))
+
+        assert posterior.alpha == 1 + 3 * 2.5
+        assert posterior.beta == 2 + 6
 
     def test_poisson_gamma_integration(self):
         """Test full workflow: data -> helper -> model."""

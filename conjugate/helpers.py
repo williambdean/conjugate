@@ -221,6 +221,7 @@ exponential_gamma_inputs = poisson_gamma_inputs
 def gamma_known_shape_inputs(
     x: NUMERIC,
     *,
+    alpha: NUMERIC | None = None,
     sum_fn: Callable | None = None,
     len_fn: Callable | None = None,
 ) -> dict:
@@ -228,21 +229,25 @@ def gamma_known_shape_inputs(
 
     Args:
         x: Observations (array-like or scalar)
+        alpha: Known shape parameter to pass through to gamma_known_shape().
         sum_fn: Function to sum elements, defaults to np.sum
         len_fn: Function to count elements, defaults to size via np.atleast_1d
 
     Returns:
-        Dict with keys 'x_total' and 'n' for use with gamma_known_shape()
+        Dict with keys 'x_total' and 'n', plus 'alpha' when provided.
     """
     if sum_fn is None:
         sum_fn = _default_sum
     if len_fn is None:
         len_fn = _default_len
 
-    return {
+    result = {
         "x_total": sum_fn(x),
         "n": len_fn(x),
     }
+    if alpha is not None:
+        result["alpha"] = alpha
+    return result
 
 
 # =============================================================================

@@ -230,24 +230,17 @@ responses = [
     "Good",
 ]
 
-# Convert to counts automatically
-inputs = multinomial_dirichlet_inputs(responses)
+# The helper expects counts for each category, not the raw labels
+categories = ["Excellent", "Good", "Fair", "Poor"]
+response_counts = [responses.count(cat) for cat in categories]
+inputs = multinomial_dirichlet_inputs(response_counts)
 print("Response counts:", inputs)
 
-# Count each category
-from collections import Counter
-
-counts = Counter(responses)
-print("Manual count verification:", dict(counts))
-
 # Set up prior - start with symmetric Dirichlet
-categories = ["Excellent", "Good", "Fair", "Poor"]
 prior_alpha = [1, 1, 1, 1]  # Uniform prior across categories
 prior = Dirichlet(prior_alpha)
 
-# For multinomial_dirichlet, we need to convert responses to count array
-response_counts = [responses.count(cat) for cat in categories]
-posterior = multinomial_dirichlet(x=response_counts, prior=prior)
+posterior = multinomial_dirichlet(**inputs, prior=prior)
 
 print(f"Posterior parameters: {posterior.alpha}")
 

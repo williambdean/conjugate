@@ -116,7 +116,7 @@ from conjugate.helpers import (
     poisson_gamma_inputs,  # For count data
     normal_known_variance_inputs,  # For continuous measurements
     exponential_gamma_inputs,  # For time-between-events data
-    multinomial_dirichlet_inputs,  # For categorical data
+    multinomial_dirichlet_inputs,  # For category counts
 )
 
 # Count data (e.g., website visits per day)
@@ -135,10 +135,10 @@ wait_times = [3.2, 1.8, 4.1, 2.7, 3.9]
 inputs = exponential_gamma_inputs(wait_times)
 # Returns: {'x_total': sum(wait_times), 'n': len(wait_times)}
 
-# Categorical outcomes (e.g., survey responses A, B, C)
-responses = ["A", "B", "A", "C", "B", "A", "B"]
-inputs = multinomial_dirichlet_inputs(responses)
-# Returns: {'x': [3, 3, 1]} - counts for each category
+# Category counts (e.g., survey answers A, B, C counted in that order)
+counts = [3, 3, 1]
+inputs = multinomial_dirichlet_inputs(counts)
+# Returns: {'x': [3, 3, 1]}
 ```
 
 All 50+ helper functions follow the same pattern: **raw observations in → sufficient statistics out** → ready for conjugate models.
